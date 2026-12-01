@@ -50,6 +50,7 @@ env:
   LLM_VERTEX_PROJECT: dembrane-echo
   MOLLIE_WEBHOOK_URL: https://api.dembrane.com/api/v2/billing/mollie/webhook
   SUPPORT_WEBHOOK_URL: https://europe-west1-dembrane-sameer-cli.cloudfunctions.net/echo-support-webhook-proxy
+  SUPPORT_TEAM_EMAIL: support@dembrane.com
   # sam's inbox takes support requests and account events, signed with SAM_INBOX_SECRET. While
   # it is set, v3 posts there and not to SUPPORT_WEBHOOK_URL. sam routes each code by this
   # sender name (infra/config.yaml in Dembrane/sam).
