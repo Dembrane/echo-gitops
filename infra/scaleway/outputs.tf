@@ -62,3 +62,8 @@ output "uploads_bucket" {
 output "uploads_endpoint" {
   value = scaleway_object_bucket.uploads.api_endpoint
 }
+
+output "prod_registry_endpoint" {
+  description = "Production's image registry: global.registry in helm/dembrane-web/values-prod-scaleway.yaml."
+  value       = scaleway_registry_namespace.prod.endpoint
+}
