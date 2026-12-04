@@ -1,0 +1,41 @@
+# Production on Scaleway: layered on values-prod.yaml (valueFiles: values-prod.yaml, then this
+# file), so the release job's imageTag bump in values-prod.yaml reaches both clouds and the
+# DigitalOcean app, which reads values-prod.yaml alone, stays as it is for the way back
+# (CUTOVER-SCALEWAY.md).
+#
+# This file holds what changes with the cloud for images and email. The database, storage and
+# sizing settings of the Scaleway cluster are added with that cluster.
+
+global:
+  # Filled by Dembrane/echo's release job (70-deploy-prod) once PROD_SCW_REGISTRY is set;
+  # infra/scaleway/registry-prod.tf on main.
+  registry: rg.nl-ams.scw.cloud/dembrane-prod
+  # Docker-registry Secret made in dembrane-web-prod on the Scaleway cluster from the read-only
+  # pull key (user nologin), sealed for that cluster.
+  imagePullSecrets:
+    - scw-registry-secret
+
+# A list replaces the one in values-prod.yaml, so it repeats it and adds the mail key.
+optionalSecretKeys:
+  - AGENT_CLIENT_SECRET_KEY
+  - AUTH_GOOGLE_CLIENT_ID
+  - AUTH_GOOGLE_CLIENT_SECRET
+  - MOLLIE_API_KEY
+  - ECHO_SUPPORT_WEBHOOK_TOKEN
+  - SITE_API_TOKEN
+  - ACCOUNTS_SLACK_WEBHOOK_URL
+  - ACCOUNTS_EVENTS_SECRET
+  - SAM_INBOX_SECRET
+  # Without it an email is logged and not sent: CUTOVER-SCALEWAY.md checks it before opening.
+  - SCALEWAY_MAIL_SECRET_KEY
+
+env:
+  # Email: Scaleway Transactional Email instead of SendGrid. The sending domain dembrane.com is
+  # verified there (infra/scaleway/mail-prod.tf); EMAIL_FROM keeps its default on that domain.
+  MAIL_PROVIDER: scaleway
+  SCALEWAY_MAIL_REGION: fr-par
+  SCALEWAY_MAIL_PROJECT_ID: c581992c-8cce-4c75-acef-2b2a1cc0aea9
+
+worker:
+  # values-prod.yaml pins workers to a DigitalOcean node pool label that no Scaleway node has.
+  nodeSelector: null
