@@ -6,10 +6,13 @@ VPC and private network, a Kapsule cluster (Cilium, one autoscaling pool), manag
 registry, a Transactional Email domain, a reserved IP for the ingress load balancer, and the
 Cloudflare records for `*.eu.dembrane.com`.
 
-`edge.tf` puts Scaleway Edge Services in front of the ingress load balancer: a WAF (OWASP CRS,
-log-only, paranoia 1) for the dashboard, portal and api hosts, with a managed certificate. It
-serves traffic only once those hostnames are CNAMEs to `terraform output edge_endpoint`; that DNS
-change is separate, and the certificate is issued after it.
+`edge.tf` puts Scaleway Edge Services in front of the ingress load balancers: one pipeline per
+entry in `edge_sites`, each a WAF (OWASP CRS, log-only, paranoia 1) with a managed certificate.
+A site serves traffic only once its hostnames are CNAMEs to its entry in
+`terraform output edge_endpoints`; that DNS change is separate, and the certificate is issued
+after it. The default is the EU site. Production is a second entry with its own `fqdns` and the
+`lb_id` (`zone/uuid`) of its cluster's ingress load balancer, and needs `edge_plan =
+"professional"`, since the starter plan holds one pipeline.
 
 ## State
 
