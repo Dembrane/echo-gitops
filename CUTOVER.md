@@ -9,6 +9,8 @@ DNS answered by v3).
 
 Values changes are commits to `prod-v3`; Argo CD reads them on the next sync.
 
+The move to Scaleway in December 2026 and its way back are in `CUTOVER-SCALEWAY.md`.
+
 ## Tools and logins
 
 - `kubectl`, `argocd` 2.14.4 (the version both clusters run), `kubeseal` 0.28.0, `doctl`, `gh`.
