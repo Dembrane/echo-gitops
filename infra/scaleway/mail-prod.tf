@@ -1,7 +1,8 @@
-# Production email (dembrane.com) through Scaleway Transactional Email, sent today by the
-# DigitalOcean production and after the move by the Scaleway one. The domain lives in this
-# project beside eu.dembrane.com. Its DNS records (DKIM, the SPF include) are kept by hand in
-# Cloudflare because the root SPF record is shared with Google Workspace and MailerLite.
+# Production email (dembrane.com) through Scaleway Transactional Email, from the move to
+# Scaleway on. The domain lives in this project beside eu.dembrane.com and is verified (SPF
+# include, DKIM, DMARC). Its DNS records are kept by hand in Cloudflare because the root SPF
+# record is shared with Google Workspace and MailerLite. The app reads the key below as
+# SCALEWAY_MAIL_SECRET_KEY with MAIL_PROVIDER=scaleway (helm/dembrane-web on prod-v3).
 
 import {
   to = scaleway_tem_domain.root
