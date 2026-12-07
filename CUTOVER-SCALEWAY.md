@@ -36,18 +36,33 @@ go back only when Scaleway cannot serve customers and no fix is in sight.
 - **Never two writers.** The DigitalOcean app runs only while Scaleway's is at zero, and the
   other way round: two running at once would split customers' data over two databases.
 - **Stop.** Go back at stage 2 or 3 when the app on Scaleway does not pass the smoke test and
-  one attempt does not find the cause, or when it has not passed by 04:00.
+  one attempt does not find the cause, or when it has not passed by 04:00. At 04:00 the answer
+  is going back, without a further attempt.
+- **Zero before one.** Whichever side starts, the other side shows no pods first
+  (`kubectl -n dembrane-web-prod get pods` on its own kubeconfig). On the way forward that is the
+  DigitalOcean workers before Scaleway's workers start.
+- **Silence the alerts of the side that stops.** The DigitalOcean Alertmanager pages for a
+  stopped app all night; silence it before scaling down, and lift the silence when it runs again.
 
 ## Back up (stages 2 and 3)
 
-1. Scaleway's app to zero, so nothing writes there:
+1. Scaleway's app to zero, so nothing writes there. Turn its sync policy off first: with
+   self-heal on, Argo CD puts the four workers back, and they send email and run billing timers
+   beside DigitalOcean's.
    ```sh
-   export KUBECONFIG=<scaleway production kubeconfig>
+   export KUBECONFIG=~/.kube/scaleway-prod.yaml
+   argocd --core app set dembrane-web-prod --sync-policy none
    kubectl -n dembrane-web-prod scale deployment --all --replicas=0
+   kubectl -n dembrane-web-prod get pods   # must list none
    ```
-2. DNS (stage 3 only): `api`, `dashboard`, `portal` and `directus` under dembrane.com back to
-   the A records saved before the switch (the DigitalOcean ingress address, TTL 60 s). If they
-   were CNAMEs to the edge, replace each CNAME with that A record.
+2. DNS (stage 3 only): `api`, `dashboard`, `portal`, `directus` and `grafana` under dembrane.com
+   back to the DigitalOcean ingress address 206.189.240.151, TTL 60 s, with the same script as
+   the way forward, which saves the records before and after and checks with `dig`:
+   ```sh
+   export CLOUDFLARE_DNS_TOKEN=...
+   DO_IP=206.189.240.151 infra/scaleway-prod/dns-switch.sh to-digitalocean --apply
+   ```
+   If they were CNAMEs to the edge, replace each CNAME with that A record first.
 3. The DigitalOcean app back. The API, media, dashboard and portal run under an HPA, which does
    nothing at zero replicas, and the chart leaves their count to the HPA, so a sync does not
    bring them back; scale them by hand to the HPA minimums of `values-prod.yaml`:
@@ -78,7 +93,8 @@ Not rehearsed. The same tools as the forward copy, the other way:
 Run on Fri 4 Dec 2026, read only:
 
 - DNS: `api`, `dashboard`, `portal` and `directus` are A records with TTL 60 s, so a change in
-  either direction reaches resolvers within about a minute. `grafana` has 300 s.
+  either direction reaches resolvers within about a minute. `grafana` has 300 s: set it to 60 s
+  before the night, since the script moves it with the others.
 - The DigitalOcean app differs from `prod-v3` only by the setting the next release brings
   (`argocd --core app diff dembrane-web-prod`): it is in a known state and syncable.
 - The DigitalOcean certificates renew on 9 Dec and are then valid until about 9 Mar 2027. After
@@ -89,5 +105,5 @@ Run on Fri 4 Dec 2026, read only:
   production namespace exists, copy it there before the night (the release job does it for
   every later release).
 
-Run again on Thu 10 Dec before 00:00, and save the four A records and the DigitalOcean replica
+Run again on Thu 10 Dec before 00:00, and save the five A records and the DigitalOcean replica
 counts next to the private cutover files.
