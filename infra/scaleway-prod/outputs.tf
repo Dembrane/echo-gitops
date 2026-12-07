@@ -17,3 +17,13 @@ output "uploads_endpoint" {
 output "registry_endpoint" {
   value = scaleway_registry_namespace.main.endpoint
 }
+
+output "database_instance_id" {
+  description = "RDB instance id, for the CA certificate (scw rdb instance get-certificate)."
+  value       = scaleway_rdb_instance.main.id
+}
+
+output "copyhost_public_ip" {
+  description = "Goes into the source database's trusted sources for the length of the copy."
+  value       = try(scaleway_instance_ip.copyhost[0].address, null)
+}

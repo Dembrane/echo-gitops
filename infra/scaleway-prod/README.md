@@ -15,10 +15,13 @@ domain `dembrane.com` from the legacy project, with the send-only key `dembrane-
 
 ## Projects
 
-`project_id` has no default: it is the project `dembrane-prod`. The account owner creates that project and an
-operator application `dembrane-prod-operator` with a key in the Scaleway console (full product access
-on it, plus Object Storage and Transactional Email on the legacy project). `legacy_project_id`
-(default `c581992c-8cce-4c75-acef-2b2a1cc0aea9`) holds the bucket and the email domain.
+`project_id` has no default: it is the project `dembrane-prod`, created by `infra/scaleway-org/` with
+the operator application `dembrane-prod-operator` (full product access on it, plus Object Storage
+and Transactional Email on the legacy project). It is a plain variable, not a read of the org state,
+so this root never needs read access to the state that holds the organisation's IAM:
+`export TF_VAR_project_id=$(terraform -chdir=../scaleway-org output -raw prod_project_id)`.
+`legacy_project_id` (default `c581992c-8cce-4c75-acef-2b2a1cc0aea9`) holds the bucket and the email
+domain.
 
 If the new project and key are not ready by Tue 8 Dec 10:00, set `project_id` to the legacy id and
 apply into the shared project; that then stays for the cluster and the database.
@@ -54,8 +57,12 @@ and `~/.kube/scaleway-prod.yaml`.
   Cloudflare, so certificates are issued before DNS moves. Create the Secret
   `cloudflare-dns-token` first (see `install.sh`).
 - The database copy runs from a temporary host on the production private network,
-  `dembrane-prod-copyhost`, with the copy scripts; it also creates the Grafana and sam read-only
-  logins in SQL.
+  `dembrane-prod-copyhost` (`copyhost.tf`, off unless `copyhost_enabled = true`, with
+  `copyhost_ssh_public_key` and `copyhost_ssh_cidrs`). Copy `copyhost/` to it. The order is
+  `copy-db.sh`, `grants-from-source.sh`, `post.sh` (which also creates the Grafana and sam read-only
+  logins in SQL), `counts.sh` and `seqs.sh` on both sides and a diff, and `audio-delta.sh`.
+  `empty-db.sh` clears the database after the dry run. Add the host's address
+  (`terraform output copyhost_public_ip`) to the source database's trusted sources for the copy.
 - Never sync the web app before the restore: the migrate job must not run on an empty database.
 
 ## DNS

@@ -81,3 +81,29 @@ variable "app_key_generation" {
   description = "Bump to replace the app's API key."
   default     = 1
 }
+
+# ---- copy host: temporary, for the database copy of the switch -----------------
+
+variable "copyhost_enabled" {
+  type        = bool
+  description = "Creates dembrane-prod-copyhost on the production private network. On for the dry run and the switch, off again afterwards (kept until about 10 Jan for the reverse copy)."
+  default     = false
+}
+
+variable "copyhost_type" {
+  type        = string
+  description = "Instance type of the copy host: 8 vCPU and 32 GB, so the dump and the restore each run with parallel jobs."
+  default     = "PRO2-S"
+}
+
+variable "copyhost_ssh_public_key" {
+  type        = string
+  description = "SSH public key that may log in to the copy host. Required when copyhost_enabled is true."
+  default     = null
+}
+
+variable "copyhost_ssh_cidrs" {
+  type        = list(string)
+  description = "Addresses that may reach the copy host on port 22. Required when copyhost_enabled is true."
+  default     = []
+}

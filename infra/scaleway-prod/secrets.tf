@@ -33,6 +33,7 @@ resource "local_sensitive_file" "infra" {
   file_permission = "0600"
   content         = <<-EOT
     INGRESS_IP=${scaleway_lb_ip.ingress.ip_address}
+    DB_INSTANCE_ID=${scaleway_rdb_instance.main.id}
     CLUSTER_ID=${scaleway_k8s_cluster.main.id}
     REGISTRY_ENDPOINT=${scaleway_registry_namespace.main.endpoint}
     UPLOADS_BUCKET=${scaleway_object_bucket.uploads.name}
