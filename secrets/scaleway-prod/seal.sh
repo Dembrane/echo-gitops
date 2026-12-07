@@ -74,7 +74,8 @@ if [[ -r "$CONF/llm.env" ]]; then val llm.env LLM_API_KEY >"$d/LLM_API_KEY"; els
 val mail.env SCALEWAY_MAIL_SECRET_KEY >"$d/SCALEWAY_MAIL_SECRET_KEY"
 ca="$CONF/rdb-ca.pem"
 if [[ ! -s "$ca" ]]; then
-  scw rdb instance get-certificate "instance-id=$(val infra.env DB_INSTANCE_ID)" region=nl-ams >"$ca"
+  id="$(val infra.env DB_INSTANCE_ID)" # region/uuid
+  scw rdb instance get-certificate "instance-id=${id##*/}" region=nl-ams >"$ca"
 fi
 grep -q 'BEGIN CERTIFICATE' "$ca" || { echo "no CA certificate in $ca" >&2; exit 1; }
 cp "$ca" "$d/DATABASE_CA_CERT"
