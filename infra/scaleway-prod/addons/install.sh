@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Installs the cluster add-ons on the production cluster, at the versions production on DigitalOcean
-# runs (infra/main.tf). Repeatable: helm upgrade --install. Uses only ~/.kube/prod.yaml.
+# runs (infra/main.tf). Repeatable: helm upgrade --install. Uses only ~/.kube/scaleway-prod.yaml.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-export KUBECONFIG="$HOME/.kube/prod.yaml"
+export KUBECONFIG="$HOME/.kube/scaleway-prod.yaml"
 INGRESS_IP="${INGRESS_IP:-$(grep '^INGRESS_IP=' "$HOME/.config/dembrane-prod/infra.env" | cut -d= -f2)}"
 
 helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx >/dev/null

@@ -1,5 +1,6 @@
 # The key production's app runs with: objects and models, nothing that changes infrastructure.
-# Sending email and pulling images have their own keys (production email and registry changes).
+# The application belongs to the organisation; its rules name the two projects. Models are in
+# the production project, objects stay in the legacy project with the bucket.
 # Rotation: bump `app_key_generation` and apply; the plan replaces the key.
 
 resource "scaleway_iam_application" "app" {
@@ -12,13 +13,16 @@ resource "scaleway_iam_policy" "app" {
   name           = "dembrane-prod-app"
   application_id = scaleway_iam_application.app.id
   rule {
-    project_ids = [var.project_id]
+    project_ids          = [var.project_id]
+    permission_set_names = ["GenerativeApisModelAccess"]
+  }
+  rule {
+    project_ids = [var.legacy_project_id]
     permission_set_names = [
       "ObjectStorageBucketsRead",
       "ObjectStorageObjectsRead",
       "ObjectStorageObjectsWrite",
       "ObjectStorageObjectsDelete",
-      "GenerativeApisModelAccess",
     ]
   }
 }

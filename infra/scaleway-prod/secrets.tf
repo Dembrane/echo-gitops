@@ -25,8 +25,6 @@ resource "local_sensitive_file" "db" {
     POSTGRES_PASSWORD=${random_password.db.result}
     POSTGRES_DB=${scaleway_rdb_database.app.name}
     APP_DATABASE_URL=postgres://${scaleway_rdb_user.app.name}:${random_password.db_app.result}@${local.db_host}:${local.db_port}/${scaleway_rdb_database.app.name}?sslmode=require
-    GRAFANA_DB_USER=${scaleway_rdb_user.grafana.name}
-    GRAFANA_DB_PASSWORD=${random_password.db_grafana.result}
   EOT
 }
 
@@ -36,6 +34,7 @@ resource "local_sensitive_file" "infra" {
   content         = <<-EOT
     INGRESS_IP=${scaleway_lb_ip.ingress.ip_address}
     CLUSTER_ID=${scaleway_k8s_cluster.main.id}
+    REGISTRY_ENDPOINT=${scaleway_registry_namespace.main.endpoint}
     UPLOADS_BUCKET=${scaleway_object_bucket.uploads.name}
     UPLOADS_ENDPOINT=${scaleway_object_bucket.uploads.api_endpoint}
   EOT

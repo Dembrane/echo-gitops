@@ -6,10 +6,6 @@ terraform {
       source  = "scaleway/scaleway"
       version = "2.86.0" # exact: 2.83.0 broke plan on Postgres state
     }
-    cloudflare = {
-      source  = "cloudflare/cloudflare"
-      version = "5.28.0"
-    }
     random = {
       source  = "hashicorp/random"
       version = "3.9.1"
@@ -40,9 +36,4 @@ provider "scaleway" {
   project_id = var.project_id
   region     = var.region
   zone       = var.zone
-}
-
-# Only used when var.dns_enabled is true. The token comes from CLOUDFLARE_DNS_TOKEN.
-provider "cloudflare" {
-  api_token = var.cloudflare_dns_token
 }

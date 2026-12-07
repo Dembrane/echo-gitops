@@ -14,7 +14,6 @@ output "uploads_endpoint" {
   value = scaleway_object_bucket.uploads.api_endpoint
 }
 
-output "dns_records_at_switch" {
-  description = "What the switch night creates or moves, whether or not DNS is on."
-  value       = { for k, r in local.dns_records : k => r.content }
+output "registry_endpoint" {
+  value = scaleway_registry_namespace.main.endpoint
 }

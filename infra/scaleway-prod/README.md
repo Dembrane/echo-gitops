@@ -1,20 +1,33 @@
 # infra/scaleway-prod/
 
-Terraform for production on Scaleway (project `eu-dembrane-web-prod`, nl-ams). It has its own state
-(bucket `dembrane-prod-tfstate`, key `prod/terraform.tfstate`) and its own resources, apart from
-`infra/scaleway/` (the EU instance), so an apply in one never reads or changes the other.
+Terraform for production on Scaleway (nl-ams). It has its own state (bucket `dembrane-prod-tfstate`,
+key `prod/terraform.tfstate`) and its own resources, apart from `infra/scaleway/` (the EU
+instance), so an apply in one never reads or changes the other. A state holds only the resources of
+its own environment.
 
-It creates the VPC and private network, the Kapsule cluster `dembrane-prod` (PRO2-XS, 2 to 6 nodes),
-PostgreSQL 16 with a standby (`db-pro2-xxs`, `is_ha_cluster = true`, 14 days of backups), the
-ingress load balancer address, and the app's runtime key. It imports the existing uploads bucket
-`dembrane-prod-uploads` and never recreates it. Production email and the image registry come from
-their own changes to `infra/scaleway/`.
+It creates the VPC and private network, the Kapsule cluster `dembrane-prod` (PRO2-XS, 3 to 6 nodes,
+automatic upgrades off until about 10 Jan), PostgreSQL 16 with a standby (`db-pro2-xs`,
+`max_connections` 300, encrypted at rest, 14 days of backups), the ingress load balancer address, the
+registry namespace `dembrane-prod` with its pull and CI push keys (`registry.tf`), and the app's
+runtime key (`iam.tf`). It imports the existing uploads bucket `dembrane-prod-uploads` and the email
+domain `dembrane.com` from the legacy project, with the send-only key `dembrane-prod-mail`
+(`mail.tf`). Nothing is recreated.
+
+## Projects
+
+`project_id` has no default: it is the project `dembrane-prod`. The account owner creates that project and an
+operator application `dembrane-prod-operator` with a key in the Scaleway console (full product access
+on it, plus Object Storage and Transactional Email on the legacy project). `legacy_project_id`
+(default `c581992c-8cce-4c75-acef-2b2a1cc0aea9`) holds the bucket and the email domain.
+
+If the new project and key are not ready by Tue 8 Dec 10:00, set `project_id` to the legacy id and
+apply into the shared project; that then stays for the cluster and the database.
 
 ## State
 
 ```sh
-export SCW_ACCESS_KEY=... SCW_SECRET_KEY=...        # operator key for project eu-dembrane-web-prod
-STATE_BUCKET=dembrane-prod-tfstate ../scaleway/bootstrap-state.sh
+export SCW_ACCESS_KEY=... SCW_SECRET_KEY=...        # dembrane-prod-operator key
+STATE_BUCKET=dembrane-prod-tfstate SCW_DEFAULT_PROJECT_ID=<project_id> ../scaleway/bootstrap-state.sh
 ```
 
 ## Run
@@ -22,25 +35,32 @@ STATE_BUCKET=dembrane-prod-tfstate ../scaleway/bootstrap-state.sh
 ```sh
 export SCW_ACCESS_KEY=... SCW_SECRET_KEY=...
 export AWS_ACCESS_KEY_ID=$SCW_ACCESS_KEY AWS_SECRET_ACCESS_KEY=$SCW_SECRET_KEY   # s3 backend
-terraform init && terraform plan -out=tfplan && terraform apply tfplan
+export TF_VAR_project_id=<project_id>
+terraform init && terraform plan -out=tfplan
 ```
 
+Read every plan for `0 to destroy` before applying; `prevent_destroy` stops a destroy of the
+cluster, database, address and bucket, but the line is the check. The first plan shows the bucket and
+the email domain as imports, the bucket updated in place (CORS and tags), and nothing destroyed.
+Then `terraform apply tfplan`.
+
 Credentials and the kubeconfig are written outside the repo, mode 600: `~/.config/dembrane-prod/`
-and `~/.kube/prod.yaml`. The plan shows the uploads bucket as an import with its CORS rules
-updated to the production origins; it shows no change to the objects.
+and `~/.kube/scaleway-prod.yaml`.
 
-## Cluster add-ons
+## After the apply
 
-`addons/install.sh` installs ingress-nginx, cert-manager, sealed-secrets and Argo CD at the
-versions DigitalOcean production runs. The `letsencrypt-prod` issuer uses DNS-01 through
-Cloudflare, so certificates for the production hostnames are issued before DNS moves. Create the
-`cloudflare-dns-token` Secret first (see the comment in `install.sh`). The Argo CD applications
-for production then deploy as usual with their ingresses on the `letsencrypt-prod` issuer.
+- `addons/install.sh` installs ingress-nginx, cert-manager, sealed-secrets and Argo CD at the
+  versions DigitalOcean production runs. The `letsencrypt-prod` issuer uses DNS-01 through
+  Cloudflare, so certificates are issued before DNS moves. Create the Secret
+  `cloudflare-dns-token` first (see `install.sh`).
+- The database copy runs from a temporary host on the production private network,
+  `dembrane-prod-copyhost`, with the copy scripts; it also creates the Grafana and sam read-only
+  logins in SQL.
+- Never sync the web app before the restore: the migrate job must not run on an empty database.
 
 ## DNS
 
-Off. `dns_enabled` is false, `base_domain` has no default, and the records are made only when
-`dns_enabled = true`, `dns_switch_confirmation = "point-production-at-scaleway"`,
-`base_domain = "dembrane.com"`, `cloudflare_zone_id`, `cloudflare_dns_token` and the ids of the four
-existing A records in `existing_record_ids` are all given. That is the switch night, and nothing
-before it. `terraform output dns_records_at_switch` lists what would change.
+Not in Terraform. `dns-switch.sh to-scaleway` and `to-digitalocean` move `api`, `dashboard`, `portal`,
+`directus` and `grafana` at the switch, save the records before and after, set TTL 60 and check with
+`dig`. It is a dry run unless `--apply` is given, and then asks for the direction typed back.
+Until the switch, all five names stay on DigitalOcean.

@@ -1,9 +1,16 @@
 # Production on Scaleway: its own state, its own resources, nothing shared with infra/scaleway
-# (the EU instance). Email and the image registry are in the files that production's email and
-# registry changes add to infra/scaleway; the uploads bucket below was made by hand first.
+# (the EU instance). A state holds only the resources of its own environment. The uploads bucket
+# and the dembrane.com email domain were made in the legacy project first and are imported
+# there (bucket below, mail.tf); everything else lives in var.project_id.
 
 locals {
-  tags = [var.tag]
+  tags = ["env=prod", "app=dembrane", "managed-by=terraform", "region=${var.region}"]
+  bucket_tags = {
+    env          = "prod"
+    app          = "dembrane"
+    "managed-by" = "terraform"
+    region       = var.region
+  }
 }
 
 # ---- network ----------------------------------------------------------------
@@ -33,10 +40,16 @@ resource "scaleway_k8s_cluster" "main" {
   delete_additional_resources = false # a destroy must not take the load balancer or volumes with it
   tags                        = local.tags
 
+  # Off until about 10 Jan: the Sunday window falls two days after the switch. Upgrade by hand
+  # or turn this back on after DigitalOcean is gone.
   auto_upgrade {
-    enable                        = true
+    enable                        = false
     maintenance_window_start_hour = 2
     maintenance_window_day        = "sunday"
+  }
+
+  lifecycle {
+    prevent_destroy = true
   }
 }
 
@@ -88,7 +101,13 @@ resource "scaleway_rdb_instance" "main" {
   volume_size_in_gb         = var.db_volume_gb
   disable_backup            = false
   backup_schedule_retention = 14
+  encryption_at_rest        = true # only settable at creation
   tags                      = local.tags
+
+  # The engine default is 100; the app's own budget is 127 at full scale before Grafana and sam.
+  init_settings = {
+    max_connections = "300"
+  }
 
   private_network {
     pn_id       = scaleway_vpc_private_network.main.id
@@ -146,34 +165,8 @@ resource "scaleway_rdb_privilege" "app" {
   permission    = "readwrite"
 }
 
-resource "random_password" "db_grafana" {
-  length           = 40
-  special          = true
-  override_special = "-_"
-  min_special      = 1
-  min_upper        = 1
-  min_lower        = 1
-  min_numeric      = 1
-}
-
-resource "scaleway_rdb_user" "grafana" {
-  region      = var.region
-  instance_id = scaleway_rdb_instance.main.id
-  name        = "grafana_obs"
-  password    = random_password.db_grafana.result
-  is_admin    = false
-}
-
-resource "scaleway_rdb_privilege" "grafana" {
-  lifecycle {
-    ignore_changes = [permission]
-  }
-  region        = var.region
-  instance_id   = scaleway_rdb_instance.main.id
-  user_name     = scaleway_rdb_user.grafana.name
-  database_name = scaleway_rdb_database.app.name
-  permission    = "readonly"
-}
+# Grafana's and sam's read-only logins are created in SQL by the database copy script, not
+# here: logins made through Scaleway cannot be given read-only mode and time limits.
 
 # The public endpoint accepts nobody; the app reaches the database over the private network.
 resource "scaleway_rdb_acl" "main" {
@@ -191,13 +184,14 @@ resource "scaleway_rdb_acl" "main" {
 # later edit from emptying it.
 import {
   to = scaleway_object_bucket.uploads
-  id = "nl-ams/dembrane-prod-uploads"
+  id = "nl-ams/dembrane-prod-uploads@${var.legacy_project_id}"
 }
 
 resource "scaleway_object_bucket" "uploads" {
-  region = var.region
-  name   = "dembrane-prod-uploads"
-  tags   = { env = var.tag }
+  project_id = var.legacy_project_id
+  region     = var.region
+  name       = "dembrane-prod-uploads"
+  tags       = local.bucket_tags
 
   cors_rule {
     allowed_origins = var.cors_origins

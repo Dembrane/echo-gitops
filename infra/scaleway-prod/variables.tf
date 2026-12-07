@@ -1,6 +1,12 @@
 variable "project_id" {
-  type    = string
-  default = "c581992c-8cce-4c75-acef-2b2a1cc0aea9"
+  type        = string
+  description = "The Scaleway project dembrane-prod: cluster, database, registry and everything else here. No default, so a plan cannot land in the wrong project by omission. If that project is not ready, pass the legacy id."
+}
+
+variable "legacy_project_id" {
+  type        = string
+  description = "The first project (eu-dembrane-web-prod). Holds the uploads bucket and the dembrane.com email domain, which are not recreated."
+  default     = "c581992c-8cce-4c75-acef-2b2a1cc0aea9"
 }
 
 variable "region" {
@@ -13,14 +19,10 @@ variable "zone" {
   default = "nl-ams-1"
 }
 
-variable "tag" {
-  type    = string
-  default = "dembrane-prod"
-}
-
 variable "k8s_version" {
-  type    = string
-  default = "1.36"
+  type        = string
+  description = "Full version: a minor-only version needs automatic upgrades, which are off until about 10 Jan."
+  default     = "1.36.6"
 }
 
 variable "node_type" {
@@ -32,8 +34,9 @@ variable "node_type" {
 }
 
 variable "pool_size" {
-  type    = number
-  default = 2
+  type        = number
+  description = "Requests on the cluster with monitoring and add-ons add up to about 9 CPUs; three PRO2-XS nodes cover that without waiting for the autoscaler."
+  default     = 3
 }
 
 variable "pool_max_size" {
@@ -43,10 +46,9 @@ variable "pool_max_size" {
 
 variable "db_node_type" {
   type = string
-  # DigitalOcean production runs db-s-2vcpu-4gb, one node. db-pro2-xxs has the same 2 vCPU and
-  # twice the memory; with the standby it is the smallest HA-capable step up.
+  # 4 vCPU and 16 GB with a standby. DigitalOcean production runs 2 vCPU and 4 GB, one node.
   description = "RDB node type."
-  default     = "db-pro2-xxs"
+  default     = "db-pro2-xs"
 }
 
 variable "db_volume_gb" {
@@ -71,49 +73,7 @@ variable "secrets_dir" {
 
 variable "kubeconfig_path" {
   type    = string
-  default = "~/.kube/prod.yaml"
-}
-
-# ---- DNS: off until the switch night -----------------------------------------
-
-variable "dns_enabled" {
-  type        = bool
-  description = "Creates the Cloudflare records that point production's hostnames at Scaleway. Flips only on the switch night; until then dashboard, portal, api and grafana stay on DigitalOcean."
-  default     = false
-}
-
-variable "dns_switch_confirmation" {
-  type        = string
-  description = "Must be exactly 'point-production-at-scaleway' for dns_enabled to take effect."
-  default     = ""
-}
-
-variable "base_domain" {
-  type        = string
-  description = "Domain the records are made under (dembrane.com on the switch night). No default on purpose."
-  default     = null
-}
-
-variable "hosts" {
-  type    = list(string)
-  default = ["dashboard", "portal", "api", "grafana"]
-}
-
-variable "existing_record_ids" {
-  type        = map(string)
-  description = "Cloudflare ids of the A records that exist today for the hosts (key a-<host>), imported by the switch apply so each name keeps one record and the apply moves it, not adds beside it."
-  default     = {}
-}
-
-variable "cloudflare_dns_token" {
-  type      = string
-  sensitive = true
-  default   = null
-}
-
-variable "cloudflare_zone_id" {
-  type    = string
-  default = null
+  default = "~/.kube/scaleway-prod.yaml"
 }
 
 variable "app_key_generation" {
