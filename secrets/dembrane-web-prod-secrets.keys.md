@@ -33,7 +33,8 @@ feature off, as on staging.
 | `AUTH_GOOGLE_CLIENT_ID` | The old secret's `AUTH_GOOGLE_CLIENT_ID`, once the OAuth client lists `https://api.dembrane.com/api/auth/callback/google` as a redirect URI. |
 | `AUTH_GOOGLE_CLIENT_SECRET` | The old secret's `AUTH_GOOGLE_CLIENT_SECRET`. |
 | `SENDGRID_API_KEY` | The old secret's `SENDGRID_API_KEY` (an EU subuser key; `SENDGRID_REGION` defaults to eu). Unset, no email is sent. |
-| `SCALEWAY_MAIL_SECRET_KEY` | Read on Scaleway only (values-prod-scaleway.yaml): the send-only key from `infra/scaleway/mail-prod.tf` on main. Unset, an email is logged and not sent. |
+| `SCALEWAY_MAIL_SECRET_KEY` | Read on Scaleway only (values-prod-scaleway.yaml): the send-only key `SCALEWAY_MAIL_SECRET_KEY` in `~/.config/dembrane-prod/mail.env` (`infra/scaleway-prod/mail.tf`). Unset, an email is logged and not sent. |
+| `LLM_API_KEY` | Read on Scaleway only: a Generative APIs key for the production project. Without it no model answers. |
 | `MOLLIE_API_KEY` | The old secret's `MOLLIE_API_KEY` (`live_`). |
 | `ECHO_SUPPORT_WEBHOOK_TOKEN` | The old secret's `ECHO_SUPPORT_WEBHOOK_TOKEN`; pairs with `SUPPORT_WEBHOOK_URL` in values-prod.yaml. |
 | `SITE_API_TOKEN` | The token the public website sends for pricing configurations; unset falls back to `ECHO_SUPPORT_WEBHOOK_TOKEN`. |

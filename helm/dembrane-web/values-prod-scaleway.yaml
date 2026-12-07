@@ -1,25 +1,31 @@
 # Production on Scaleway: layered on values-prod.yaml (valueFiles: values-prod.yaml, then this
 # file), so the release job's imageTag bump in values-prod.yaml reaches both clouds and the
 # DigitalOcean app, which reads values-prod.yaml alone, stays as it is for the way back
-# (CUTOVER-SCALEWAY.md).
+# (CUTOVER-SCALEWAY.md). Argo CD Application argo/scaleway-prod/apps/dembrane-web-prod.yaml.
 #
-# This file holds what changes with the cloud for images and email. The database, storage and
-# sizing settings of the Scaleway cluster are added with that cluster.
+# This file holds what changes with the cloud: images, email, object storage, models. The
+# database comes from the Secret (DATABASE_URL, MIGRATION_DATABASE_URL, DATABASE_CA_CERT). The
+# image tag must be a Dembrane/echo commit that reads the provider, mail and storage-origin keys
+# below; an older image ignores them and calls Google and DigitalOcean. After the way back is
+# no longer needed, this file is folded into values-prod.yaml.
 
 global:
-  # Filled by Dembrane/echo's release job (70-deploy-prod) once PROD_SCW_REGISTRY is set;
-  # infra/scaleway/registry-prod.tf on main.
+  # Filled by Dembrane/echo's release job (70-deploy-prod) once SCW_PROD_REGISTRY is set;
+  # infra/scaleway-prod/registry.tf.
   registry: rg.nl-ams.scw.cloud/dembrane-prod
   # Docker-registry Secret made in dembrane-web-prod on the Scaleway cluster from the read-only
   # pull key (user nologin), sealed for that cluster.
   imagePullSecrets:
     - scw-registry-secret
 
-# A list replaces the one in values-prod.yaml, so it repeats it and adds the mail key.
+# A list replaces the one in values-prod.yaml, so it repeats it and adds the model and mail keys.
+# SENDGRID_API_KEY stays: unset MAIL_PROVIDER to fall back to SendGrid in one line.
 optionalSecretKeys:
+  - LLM_API_KEY
   - AGENT_CLIENT_SECRET_KEY
   - AUTH_GOOGLE_CLIENT_ID
   - AUTH_GOOGLE_CLIENT_SECRET
+  - SENDGRID_API_KEY
   - MOLLIE_API_KEY
   - ECHO_SUPPORT_WEBHOOK_TOKEN
   - SITE_API_TOKEN
@@ -31,10 +37,48 @@ optionalSecretKeys:
 
 env:
   # Email: Scaleway Transactional Email instead of SendGrid. The sending domain dembrane.com is
-  # verified there (infra/scaleway/mail-prod.tf); EMAIL_FROM keeps its default on that domain.
+  # verified there, in the legacy project (infra/scaleway-prod/mail.tf); EMAIL_FROM keeps its
+  # default on that domain.
   MAIL_PROVIDER: scaleway
   SCALEWAY_MAIL_REGION: fr-par
   SCALEWAY_MAIL_PROJECT_ID: c581992c-8cce-4c75-acef-2b2a1cc0aea9
+
+  # Object storage: Scaleway Object Storage, nl-ams. Keys come from the secret.
+  FILES_S3_ENDPOINT: https://s3.nl-ams.scw.cloud
+  FILES_S3_BUCKET: dembrane-prod-uploads
+  FILES_S3_REGION: nl-ams
+  STORAGE_S3_ENDPOINT: https://s3.nl-ams.scw.cloud
+  STORAGE_S3_BUCKET: dembrane-prod-uploads
+  STORAGE_S3_REGION: nl-ams
+  # Browsers upload to and play from the bucket directly, on path-style URLs, so the web
+  # security policy must accept that exact host. The app's default lists only Google and
+  # DigitalOcean: without this every upload and playback is blocked.
+  WEB_STORAGE_ORIGINS: https://s3.nl-ams.scw.cloud
+
+  # Models: Scaleway Generative APIs, in the EU. Same settings as the EU instance.
+  LLM_PROVIDER: openai-compatible
+  LLM_BASE_URL: https://api.scaleway.ai/v1
+  LLM_COMPAT_TEXT_FAST: glm-5.3
+  LLM_COMPAT_MULTI_MODAL_FAST: glm-5.3
+  LLM_COMPAT_MULTI_MODAL_PRO: glm-5.3
+  LLM_COMPAT_EMBEDDING_MODEL: qwen3-embedding-8b
+  # Same vector size as the Vertex embeddings, so the schema is unchanged.
+  EMBEDDING_DIMENSIONS: "768"
+  TRANSCRIPTION_PROFILE: dembrane-26-10-whisper-eu
+  # Audio seconds per minute each worker sends to Whisper. The organisation's limit of 3600 is
+  # shared with the EU instance, so the four workers take 4 x 600 and the EU setting must be
+  # lowered to leave that room before production runs here.
+  LLM_WHISPER_SECONDS_PER_MINUTE: "600"
+  # glm-5.3 on Scaleway refuses a call that asks for more answer tokens than this.
+  LLM_MAX_OUTPUT_TOKENS: "16384"
+  LLM_REASONING_EFFORT: low
+  # Fact-check grounds claims with Google Search: off.
+  LLM_SEARCH_GROUNDING: "false"
+
+web:
+  # The web servers read their own copy for runtime-config.js and the security policy.
+  env:
+    WEB_STORAGE_ORIGINS: https://s3.nl-ams.scw.cloud
 
 worker:
   # values-prod.yaml pins workers to a DigitalOcean node pool label that no Scaleway node has.
