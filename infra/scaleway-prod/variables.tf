@@ -51,8 +51,8 @@ variable "db_node_type" {
 
 variable "db_volume_gb" {
   type        = number
-  description = "Database volume. Size it from the DigitalOcean database's used space plus a year of growth before the first apply; it can grow later but not shrink."
-  default     = 50
+  description = "Database volume in GB: three times the 49 GB production database held on 7 Dec. It can grow but not shrink."
+  default     = 150
 }
 
 variable "cors_origins" {
