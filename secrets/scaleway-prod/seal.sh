@@ -8,7 +8,7 @@
 #       INVITE_HASH_SECRET and HTTP_PROXY_SECRET stay as they are, or everyone is signed out and
 #       every invite link breaks; the other kept keys (GCP_SA_JSON, SendGrid, Mollie, sam, ...) too;
 #   (b) the Terraform outputs in ~/.config/dembrane-prod/ (database.env, infra.env, app.env,
-#       mail.env, registry-pull.env).
+#       storage.env, mail.env, registry-pull.env).
 # Writes only the sealed files here, and ~/.config/dembrane-prod/readers.env once (the passwords
 # of the Grafana and sam read-only logins, which copyhost/post.sh creates in SQL).
 #
@@ -25,7 +25,7 @@ OUT="$(cd "$(dirname "$0")" && pwd)"
 WEB_NS=dembrane-web-prod
 MON_NS=monitoring
 
-for f in database.env infra.env app.env mail.env registry-pull.env; do
+for f in database.env infra.env app.env storage.env mail.env registry-pull.env; do
   [[ -r "$CONF/$f" ]] || { echo "missing $CONF/$f: apply infra/scaleway-prod first" >&2; exit 1; }
 done
 kdo() { kubectl --kubeconfig "$DO_KUBE" "$@"; }
@@ -67,9 +67,10 @@ d="$work/web"
 dump_secret "$WEB_NS" dembrane-web-prod-secrets "$d" DATABASE_URL MIGRATION_DATABASE_URL DATABASE_CA_CERT S3_ACCESS_KEY S3_SECRET_KEY
 val database.env APP_DATABASE_URL >"$d/DATABASE_URL"
 val database.env DATABASE_URL >"$d/MIGRATION_DATABASE_URL"
-val app.env SCW_APP_ACCESS_KEY >"$d/S3_ACCESS_KEY"
-val app.env SCW_APP_SECRET_KEY >"$d/S3_SECRET_KEY"
-# The runtime key also carries model access in the production project.
+# Object storage uses the storage key (default project: the bucket's), models the app key.
+val storage.env SCW_STORAGE_ACCESS_KEY >"$d/S3_ACCESS_KEY"
+val storage.env SCW_STORAGE_SECRET_KEY >"$d/S3_SECRET_KEY"
+# The app key carries model access in the production project.
 if [[ -r "$CONF/llm.env" ]]; then val llm.env LLM_API_KEY >"$d/LLM_API_KEY"; else val app.env SCW_APP_SECRET_KEY >"$d/LLM_API_KEY"; fi
 val mail.env SCALEWAY_MAIL_SECRET_KEY >"$d/SCALEWAY_MAIL_SECRET_KEY"
 ca="$CONF/rdb-ca.pem"
