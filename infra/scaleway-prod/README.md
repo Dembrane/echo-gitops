@@ -5,7 +5,7 @@ key `prod/terraform.tfstate`) and its own resources, apart from `infra/scaleway/
 instance), so an apply in one never reads or changes the other. A state holds only the resources of
 its own environment.
 
-It creates the VPC and private network, the Kapsule cluster `dembrane-prod` (PRO2-XS, 3 to 6 nodes,
+It creates the VPC and private network, the Kapsule cluster `dembrane-prod` (PRO2-XS, 3 to 4 nodes,
 automatic upgrades off until about 10 Jan), PostgreSQL 16 with a standby (`db-pro2-xs`,
 `max_connections` 300, encrypted at rest, 14 days of backups), the ingress load balancer address, the
 registry namespace `dembrane-prod` with its pull and CI push keys (`registry.tf`), and the app's

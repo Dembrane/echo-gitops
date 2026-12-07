@@ -40,8 +40,9 @@ variable "pool_size" {
 }
 
 variable "pool_max_size" {
-  type    = number
-  default = 6
+  type        = number
+  description = "The organisation's quota for PRO2-XS in nl-ams-1 is 4; raise the quota before raising this."
+  default     = 4
 }
 
 variable "db_node_type" {
