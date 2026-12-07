@@ -3,8 +3,10 @@
 # network. Run on dembrane-prod-copyhost, after the app is stopped on the source (the switch) or
 # against a fork (the dry run). Then run post.sh.
 set -uo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
+# shellcheck source=env.sh
 . ./env.sh
+# shellcheck source=step.sh
 . ./step.sh
 
 rm -rf ~/copy/dump

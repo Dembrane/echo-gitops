@@ -3,7 +3,8 @@
 # --no-acl dropped. Read the file before post.sh applies it: lines naming a role that exists
 # only on the source (the provider's admin role) must go.
 set -uo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
+# shellcheck source=env.sh
 . ./env.sh
 {
   echo '\set ON_ERROR_STOP on'

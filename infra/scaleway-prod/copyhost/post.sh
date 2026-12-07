@@ -4,9 +4,12 @@
 # Needs ~/copy/readers.env (GRAFANA_DB_PASSWORD, AGENT_READER_PASSWORD), made by
 # secrets/scaleway-prod/seal.sh, and ~/copy/grants.sql from grants-from-source.sh.
 set -uo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
+# shellcheck source=env.sh
 . ./env.sh
+# shellcheck source=step.sh
 . ./step.sh
+# shellcheck source=/dev/null
 . ~/copy/readers.env
 
 step extensions dst psql -d "$DST_DB" -Atc "select extname||' '||extversion from pg_extension order by 1" >~/copy/ext_dst.txt 2>&1

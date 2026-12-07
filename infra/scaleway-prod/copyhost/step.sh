@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Sourced by the other scripts. step <name> <command...> logs start, end and seconds to ~/copy/steps.log.
 mkdir -p ~/copy
 step() {
