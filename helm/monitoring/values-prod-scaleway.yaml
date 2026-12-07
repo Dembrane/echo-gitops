@@ -1,0 +1,15 @@
+# Monitoring for production on Scaleway: layered on values-prod.yaml (valueFiles: values-prod.yaml,
+# then this file), so rules, dashboards and checks stay one copy for both clouds while
+# DigitalOcean production still runs. Argo CD Application argo/scaleway-prod/apps/echo-monitoring-prod.yaml.
+#
+# Only what changes with the cloud: the storage class, and no node pool (every node of the
+# production cluster is the same size). The 200 days of metrics stay on the DigitalOcean cluster,
+# readable by port-forward until it is deleted. Needs the same four secrets as there, sealed for
+# this cluster (secrets/scaleway-prod/).
+
+storage:
+  # Scaleway Block Storage (SSD), the Kapsule default class.
+  storageClassName: "scw-bssd"
+
+monitoring:
+  nodePool: null
