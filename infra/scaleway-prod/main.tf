@@ -105,7 +105,7 @@ resource "scaleway_rdb_instance" "main" {
   tags                      = local.tags
 
   # The engine default is 100; the app's own budget is 127 at full scale before Grafana and sam.
-  init_settings = {
+  settings = {
     max_connections = "300"
   }
 
