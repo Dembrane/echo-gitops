@@ -60,7 +60,9 @@ and `~/.kube/scaleway-prod.yaml`.
   `dembrane-prod-copyhost` (`copyhost.tf`, off unless `copyhost_enabled = true`, with
   `copyhost_ssh_public_key` and `copyhost_ssh_cidrs`). Copy `copyhost/` to it. The order is
   `copy-db.sh`, `grants-from-source.sh`, `post.sh` (which also creates the Grafana and sam read-only
-  logins in SQL), `counts.sh` and `seqs.sh` on both sides and a diff, and `audio-delta.sh`.
+  logins in SQL), `privileges.sh` on the operator's machine (Scaleway grants CONNECT only through its
+  own API), `post-readers.sh` (takes back the select that privilege gives on every table),
+  `counts.sh` and `seqs.sh` on both sides and a diff, and `audio-delta.sh`.
   `empty-db.sh` clears the database after the dry run. Add the host's address
   (`terraform output copyhost_public_ip`) to the source database's trusted sources for the copy.
 - Never sync the web app before the restore: the migrate job must not run on an empty database.
