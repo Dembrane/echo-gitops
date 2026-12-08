@@ -27,3 +27,8 @@ output "copyhost_public_ip" {
   description = "Goes into the source database's trusted sources for the length of the copy."
   value       = try(scaleway_instance_ip.copyhost[0].address, null)
 }
+
+output "sam_obs_database_name" {
+  description = "PostgreSQL database name for sam observability on the production RDB instance."
+  value       = scaleway_rdb_database.sam_obs.name
+}

@@ -83,6 +83,12 @@ variable "app_key_generation" {
   default     = 2
 }
 
+variable "sam_key_generation" {
+  type        = number
+  description = "Bump to replace sam's Generative APIs key."
+  default     = 1
+}
+
 # ---- copy host: temporary, for the database copy of the switch -----------------
 
 variable "copyhost_enabled" {

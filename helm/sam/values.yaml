@@ -1,0 +1,79 @@
+replicaCount: 1
+
+image:
+  repository: rg.nl-ams.scw.cloud/dembrane-prod/sam
+  tag: "pending-initial-build"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+serviceAccount:
+  name: sam-reader
+
+# Read-only RBAC for Loki, Prometheus, and the web namespace on the local cluster.
+rbac:
+  enabled: true
+  monitoringNamespace: monitoring
+  webNamespace: dembrane-web-prod
+
+storage:
+  enabled: true
+  size: 10Gi
+  storageClassName: ""
+
+# Secret objects expected in the release namespace (sealed via secrets/scaleway-prod/seal-sam.sh).
+secrets:
+  # Contains key `env` with key=value lines (Slack tokens, SCW_SECRET_KEY, vendor keys).
+  envSecretName: sam-secrets
+  # Contains `echo-reader.env` (DATABASE_URL for agent_reader) and `echo-ca.crt`.
+  echoReaderSecretName: sam-echo-reader
+  # Contains `people.json`.
+  peopleSecretName: sam-people
+
+ports:
+  health: 8787
+  inbox: 8788
+
+# Signed internal webhook from dembrane-web-prod; off until wired.
+inbox:
+  enabled: false
+  sender: "api.dembrane.com"
+  secretName: "SAM_INBOX_ECHO_PROD_SECRET"
+
+# Production writes stay off until explicitly enabled by an operator.
+productionWrites: false
+
+# Bubblewrap sandbox requirements inside an unprivileged container (see agent deploy/README.md).
+sandbox:
+  procMount: Unmasked
+  unconfinedSeccomp: true
+  unconfinedAppArmor: true
+
+terminationGracePeriodSeconds: 170
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: 1000m
+    memory: 1536Mi
+
+env:
+  AGENT_ENVIRONMENT: "production"
+  AGENT_MODELS: "scaleway-deepseek"
+  AGENT_ALLOW_SCALEWAY: "1"
+  AGENT_STATE: "/state"
+  AGENT_LOG_FORMAT: "json"
+  AGENT_HEALTH_PORT: "8787"
+  AGENT_SHUTDOWN_MS: "150000"
+  AGENT_NOTIFY: "off"
+  AGENT_ENV_FILES: "/secrets/env/env"
+  AGENT_PEOPLE: "/secrets/people/people.json"
+  AGENT_ECHO_URL_FILE: "/secrets/echo/echo-reader.env"
+  AGENT_ECHO_CA_FILE: "/secrets/echo/echo-ca.crt"
+  AGENT_LOGS_URL: "https://kubernetes.default.svc/api/v1/namespaces/monitoring/services/loki:3100/proxy"
+  AGENT_LOGS_TOKEN_FILE: "/var/run/secrets/kubernetes.io/serviceaccount/token"
+  AGENT_LOGS_CA_FILE: "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+  AGENT_SLACK_BOT_TOKEN_NAME: "SLACK_BOT_TOKEN"
+  AGENT_SLACK_APP_TOKEN_NAME: "SLACK_APP_TOKEN"
