@@ -1,0 +1,29 @@
+# For the production cluster on Scaleway only: kubeconfig ~/.kube/scaleway-prod.yaml, not the
+# DigitalOcean cluster (~/.kube/prod-argocd.yaml, argo/dembrane-web-prod.yaml).
+#
+# Automated sync is OFF for the 30 days DigitalOcean stays as the way back: a sync runs the migrate
+# hook, which must never run on an empty database, and a second writer must never start beside
+# the DigitalOcean workers. Every sync is started by a person. Values: values-prod.yaml, then
+# values-prod-scaleway.yaml, so one image tag bump reaches both clouds.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dembrane-web-prod
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: 'https://github.com/dembrane/echo-gitops.git'
+    targetRevision: prod-v3
+    path: helm/dembrane-web
+    helm:
+      valueFiles:
+        - values-prod.yaml
+        - values-prod-scaleway.yaml
+  destination:
+    server: 'https://kubernetes.default.svc'
+    namespace: dembrane-web-prod
+  syncPolicy:
+    # automated: { prune: true, selfHeal: true }   # not before the way back is gone
+    syncOptions:
+      - CreateNamespace=true

@@ -1,0 +1,24 @@
+# For the production cluster on Scaleway only: kubeconfig ~/.kube/scaleway-prod.yaml, not the
+# DigitalOcean cluster (~/.kube/prod-argocd.yaml).
+#
+# The one Application registered by hand on that cluster (kubectl apply -f root.yaml). It creates
+# the Applications in apps/. Those start with automated sync off for the web app, so applying
+# this file deploys nothing: the first sync of dembrane-web-prod is started by a person, after
+# the database is restored.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dembrane-prod-root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: 'https://github.com/dembrane/echo-gitops.git'
+    targetRevision: prod-v3
+    path: argo/scaleway-prod/apps
+  destination:
+    server: 'https://kubernetes.default.svc'
+    namespace: argocd
+  syncPolicy:
+    # No prune: deleting a file here must never delete a running Application.
+    automated: { prune: false, selfHeal: true }
