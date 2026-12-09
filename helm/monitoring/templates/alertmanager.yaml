@@ -1,3 +1,4 @@
+{{- if ne (toString ((.Values.alerting).enabled)) "false" }}
 {{- /* alerting.titlePrefix names the environment in each Slack title (EU: ...) when two
 clusters post to one channel; production leaves it empty. */ -}}
 {{- $alertmanager := .Files.Get "alertmanager/alertmanager.yml" | replace "__TITLE_PREFIX__" ((.Values.alerting).titlePrefix | default "") -}}
@@ -68,5 +69,4 @@ spec:
     - name: http
       port: 9093
       targetPort: http
-
-
+{{- end }}

@@ -1,0 +1,20 @@
+# Staging workload spoke overlay on Scaleway (layered on values-prod.yaml + values-spoke-scaleway.yaml).
+storage:
+  prometheus:
+    size: "10Gi"
+  loki:
+    size: "10Gi"
+
+prometheus:
+  retentionTime: "7d"
+  externalLabels:
+    cluster: "dembrane-staging"
+    env: "staging"
+    cloud: "scaleway"
+  resources:
+    requests:
+      cpu: "150m"
+      memory: "384Mi"
+    limits:
+      cpu: "500m"
+      memory: "1Gi"

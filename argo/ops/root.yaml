@@ -1,0 +1,30 @@
+# Hub Argo CD root bootstrap Application on dembrane-ops.
+# Apply once manually on ~/.kube/scaleway-ops.yaml after addons/install.sh and cluster registration:
+#   kubectl --kubeconfig="$HOME/.kube/scaleway-ops.yaml" apply -f argo/ops/root.yaml
+#
+# Points at HEAD on main (never a branch-per-environment). prune is intentionally false so
+# removing a file here never cascades into deleting live ApplicationSets or workloads.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dembrane-ops-root
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Dembrane/echo-gitops.git
+    targetRevision: HEAD
+    path: argo/ops/appsets
+    directory:
+      recurse: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

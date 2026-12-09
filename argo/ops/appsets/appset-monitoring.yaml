@@ -1,0 +1,108 @@
+# Slice 2: Hub-and-spoke observability.
+#
+# - Hub (monitoring-hub on dembrane-ops): central Grafana, Alertmanager, Prometheus
+#   remote-write receiver, and external Blackbox HTTP probes. Stays up if prod goes down.
+# - Spokes (monitoring-spoke-<env> on workload clusters): local Prometheus scraping
+#   in-cluster targets and remote-writing metrics to the hub, plus local Loki/Promtail,
+#   with local Grafana/Alertmanager disabled.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: monitoring-hub
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  syncPolicy:
+    preserveResourcesOnDeletion: true
+  generators:
+    - list:
+        elements:
+          - name: dembrane-ops
+            server: https://kubernetes.default.svc
+  template:
+    metadata:
+      name: monitoring-hub
+      namespace: argocd
+      labels:
+        dembrane.com/slice: monitoring
+        dembrane.com/role: hub
+    spec:
+      project: monitoring
+      source:
+        repoURL: https://github.com/Dembrane/echo-gitops.git
+        targetRevision: HEAD
+        path: helm/monitoring
+        helm:
+          valueFiles:
+            - values-prod.yaml
+            - values-ops-hub.yaml
+      destination:
+        server: '{{ .server }}'
+        namespace: monitoring
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: monitoring-spokes
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  syncPolicy:
+    preserveResourcesOnDeletion: true
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            dembrane.com/role: workload
+  template:
+    metadata:
+      name: 'monitoring-spoke-{{ index .metadata.labels "dembrane.com/env" }}'
+      namespace: argocd
+      labels:
+        dembrane.com/slice: monitoring
+        dembrane.com/role: spoke
+        dembrane.com/env: '{{ index .metadata.labels "dembrane.com/env" }}'
+    spec:
+      project: monitoring
+      source:
+        repoURL: https://github.com/Dembrane/echo-gitops.git
+        targetRevision: HEAD
+        path: helm/monitoring
+        helm:
+          valueFiles:
+            - values-prod.yaml
+            - 'values-spoke-{{ index .metadata.labels "dembrane.com/cloud" }}.yaml'
+            - 'values-spoke-{{ index .metadata.labels "dembrane.com/env" }}-{{ index .metadata.labels "dembrane.com/cloud" }}.yaml'
+      destination:
+        server: '{{ .server }}'
+        namespace: monitoring
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m

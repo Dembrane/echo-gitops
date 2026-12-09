@@ -49,3 +49,35 @@ spec:
                   number: 9090
     {{- end }}
 {{- end }}
+{{- if (.Values.ingress.remoteWrite).enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: prometheus-remote-write-ingress
+  namespace: monitoring
+  annotations:
+    kubernetes.io/ingress.class: {{ .Values.ingress.className }}
+    cert-manager.io/cluster-issuer: {{ .Values.clusterIssuerName }}
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/auth-type: basic
+    nginx.ingress.kubernetes.io/auth-secret: {{ .Values.ingress.remoteWrite.authSecret | default "prometheus-remote-write-auth" }}
+    nginx.ingress.kubernetes.io/auth-realm: "Prometheus Remote Write"
+    nginx.ingress.kubernetes.io/proxy-body-size: "16m"
+spec:
+  tls:
+    - hosts:
+        - {{ .Values.ingress.remoteWrite.host }}
+      secretName: prometheus-remote-write-tls
+  rules:
+    - host: {{ .Values.ingress.remoteWrite.host }}
+      http:
+        paths:
+          - path: /api/v1/write
+            pathType: Exact
+            backend:
+              service:
+                name: prometheus
+                port:
+                  number: 9090
+{{- end }}

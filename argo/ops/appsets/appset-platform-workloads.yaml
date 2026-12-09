@@ -1,0 +1,64 @@
+# Slice 1: Core platform workloads (dembrane-web) across registered workload clusters.
+#
+# Anti-pattern guardrails:
+# - No branch-per-environment: all environments track targetRevision: HEAD on main.
+# - Environment separation is strictly via Helm values overlays committed in Git
+#   (values-<env>.yaml + values-<env>-<cloud>.yaml), with zero UI parameter overrides.
+# - Immutable commit-SHA image tags are promoted via PRs updating those values files.
+# - preserveResourcesOnDeletion prevents cluster-label changes from deleting prod workloads.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: platform-workloads
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  syncPolicy:
+    preserveResourcesOnDeletion: true
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            dembrane.com/role: workload
+  template:
+    metadata:
+      name: 'dembrane-web-{{ index .metadata.labels "dembrane.com/env" }}'
+      namespace: argocd
+      labels:
+        dembrane.com/slice: platform-workloads
+        dembrane.com/env: '{{ index .metadata.labels "dembrane.com/env" }}'
+    spec:
+      project: platform-workloads
+      source:
+        repoURL: https://github.com/Dembrane/echo-gitops.git
+        targetRevision: HEAD
+        path: helm/dembrane-web
+        helm:
+          valueFiles:
+            - 'values-{{ index .metadata.labels "dembrane.com/env" }}.yaml'
+            - 'values-{{ index .metadata.labels "dembrane.com/env" }}-{{ index .metadata.labels "dembrane.com/cloud" }}.yaml'
+      destination:
+        server: '{{ .server }}'
+        namespace: 'dembrane-web-{{ index .metadata.labels "dembrane.com/env" }}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - RespectIgnoreDifferences=true
+          - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m
+      # HPAs own replica counts; keep selfHeal from reverting scale-ups.
+      ignoreDifferences:
+        - group: apps
+          kind: Deployment
+          jqPathExpressions:
+            - .spec.replicas

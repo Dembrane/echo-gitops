@@ -15,6 +15,12 @@ variable "operator_rights_enabled" {
   default     = false
 }
 
+variable "ops_operator_rights_enabled" {
+  type        = bool
+  description = "Gives the dembrane-ops-operator application AllProductsFullAccess on dembrane-ops. Off until the account owner says yes."
+  default     = false
+}
+
 variable "secrets_dir" {
   type        = string
   description = "Where the operator key is written, mode 600. Never inside a repo."

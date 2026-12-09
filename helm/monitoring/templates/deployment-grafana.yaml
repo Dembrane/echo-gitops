@@ -1,3 +1,4 @@
+{{- if ne (toString ((.Values.grafana).enabled)) "false" }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -235,4 +236,5 @@ spec:
 {{- if .Values.google.environments }}
               - key: v3-staging-previews.json
                 path: v3-staging-previews.json
+{{- end }}
 {{- end }}

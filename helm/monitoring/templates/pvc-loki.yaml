@@ -1,3 +1,4 @@
+{{- if ne (toString ((.Values.loki).enabled)) "false" }}
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -10,3 +11,4 @@ spec:
     requests:
       storage: {{ .Values.storage.loki.size }}
   storageClassName: {{ .Values.storage.storageClassName }} 
+{{- end }}

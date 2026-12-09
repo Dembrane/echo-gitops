@@ -1,3 +1,4 @@
+{{- if ne (toString ((.Values.loki).enabled)) "false" }}
 apiVersion: v1
 kind: Service
 metadata:
@@ -14,3 +15,4 @@ spec:
       name: http
   selector:
     app: loki 
+{{- end }}

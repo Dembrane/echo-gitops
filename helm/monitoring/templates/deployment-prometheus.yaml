@@ -57,6 +57,11 @@ spec:
               subPath: app-alerts.yml
             - name: prometheus-storage
               mountPath: /prometheus
+{{- if .Values.prometheus.remoteWriteSecretName }}
+            - name: remote-write-secrets
+              mountPath: /etc/prometheus/secrets
+              readOnly: true
+{{- end }}
           resources:
             requests:
               cpu: {{ .Values.prometheus.resources.requests.cpu | quote }}
@@ -86,3 +91,8 @@ spec:
         - name: prometheus-storage
           persistentVolumeClaim:
             claimName: prometheus-data
+{{- if .Values.prometheus.remoteWriteSecretName }}
+        - name: remote-write-secrets
+          secret:
+            secretName: {{ .Values.prometheus.remoteWriteSecretName }}
+{{- end }}

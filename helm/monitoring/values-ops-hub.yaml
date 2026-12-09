@@ -1,0 +1,71 @@
+# Central observability hub on dembrane-ops (layered on values-prod.yaml).
+# Runs central Grafana, Alertmanager, Prometheus (with remote-write receiver), and external
+# Blackbox HTTP probes so alerting and dashboards remain available if production goes down.
+
+storage:
+  storageClassName: "scw-bssd"
+  prometheus:
+    size: "80Gi"
+  grafana:
+    size: "10Gi"
+
+monitoring:
+  nodePool: null
+
+prometheus:
+  retentionTime: "200d"
+  externalLabels:
+    cluster: "dembrane-ops"
+    env: "ops"
+    cloud: "scaleway"
+  extraArgs:
+    - --web.enable-remote-write-receiver
+    - --query.max-concurrency=40
+    - --web.max-connections=1024
+    - --query.timeout=2m
+    - --query.max-samples=100000000
+  resources:
+    requests:
+      cpu: "500m"
+      memory: "1536Mi"
+    limits:
+      cpu: "1500m"
+      memory: "3Gi"
+
+grafana:
+  enabled: true
+  resources:
+    requests:
+      cpu: "200m"
+      memory: "750Mi"
+    limits:
+      cpu: "500m"
+      memory: "1Gi"
+
+alerting:
+  enabled: true
+
+blackbox:
+  enabled: true
+
+warningDigest:
+  enabled: true
+
+# Logs stay local to workload clusters (or queried via GCP Cloud Logging for staging/previews);
+# keep the lean ops cluster focused on metrics, alerting, and central Grafana.
+loki:
+  enabled: false
+
+promtail:
+  enabled: false
+
+ingress:
+  enabled: true
+  className: "nginx"
+  prometheusHost: false
+  basicAuth:
+    enabled: false
+  remoteWrite:
+    enabled: true
+    host: "prometheus-ingest.dembrane.com"
+    authSecret: "prometheus-remote-write-auth"

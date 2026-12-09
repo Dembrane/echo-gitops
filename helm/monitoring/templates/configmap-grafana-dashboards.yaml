@@ -1,3 +1,4 @@
+{{- if ne (toString ((.Values.grafana).enabled)) "false" }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -60,4 +61,5 @@ data:
 {{- if .Values.google.environments }}
   v3-staging-previews.json: |
 {{ .Files.Get "dashboards/v3-staging-previews.json" | trim | indent 4 }}
+{{- end }}
 {{- end }}
