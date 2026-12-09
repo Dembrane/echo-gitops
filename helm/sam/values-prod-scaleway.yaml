@@ -9,8 +9,7 @@ imagePullSecrets:
   - scw-registry-secret
 
 storage:
-  storageClassName: "scw-bssd"
+  storageClassName: "scw-bssd-retain"
   size: 10Gi
 
-# Production writes enabled per Sameer (9 Dec); write actions remain gated by sam's approval flow.
 productionWrites: true
