@@ -65,10 +65,10 @@ env:
   # Same vector size as the Vertex embeddings, so the schema is unchanged.
   EMBEDDING_DIMENSIONS: "768"
   TRANSCRIPTION_PROFILE: dembrane-26-10-whisper-eu
-  # Audio seconds per minute each worker sends to Whisper. The organisation's limit of 3600 is
-  # shared with the EU instance, so the four workers take 4 x 600 and the EU setting must be
-  # lowered to leave that room before production runs here.
-  LLM_WHISPER_SECONDS_PER_MINUTE: "600"
+  # Audio seconds per minute each worker sends to Whisper. The four workers take the
+  # organisation's whole limit of 3600 (4 x 900), since the EU instance is off. Raise this
+  # with the worker count or when Scaleway raises the limit; the gate is per worker.
+  LLM_WHISPER_SECONDS_PER_MINUTE: "900"
   # glm-5.3 on Scaleway refuses a call that asks for more answer tokens than this.
   LLM_MAX_OUTPUT_TOKENS: "16384"
   LLM_REASONING_EFFORT: low
