@@ -5,15 +5,15 @@
 storage:
   storageClassName: "scw-bssd"
   prometheus:
-    size: "80Gi"
+    size: "30Gi"
   grafana:
-    size: "10Gi"
+    size: "5Gi"
 
 monitoring:
   nodePool: null
 
 prometheus:
-  retentionTime: "200d"
+  retentionTime: "90d"
   externalLabels:
     cluster: "dembrane-ops"
     env: "ops"
@@ -26,11 +26,11 @@ prometheus:
     - --query.max-samples=100000000
   resources:
     requests:
-      cpu: "500m"
-      memory: "1536Mi"
+      cpu: "250m"
+      memory: "1024Mi"
     limits:
-      cpu: "1500m"
-      memory: "3Gi"
+      cpu: "1000m"
+      memory: "2Gi"
 
 grafana:
   enabled: true

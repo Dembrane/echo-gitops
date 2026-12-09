@@ -17,13 +17,13 @@ It runs:
 | Component | Sizing | Est. EUR/mo |
 |---|---|---|
 | Kapsule control plane | Shared (free) | 0.00 |
-| Worker pool (`PRO2-XXS`) | 2 × (2 vCPU, 8 GB RAM) @ EUR 40.95 | 81.91 |
+| Worker pool (`DEV1-L`) | 1 × (4 vCPU, 8 GB RAM, incl. IPv4) | ~35.00 |
 | Ingress Load Balancer (`LB-S`) | 1 × `nl-ams-1` | 16.79 |
-| Block Storage (`sbs_5k`) | ~100 GiB (80 GiB Prometheus + 10 GiB Grafana + 10 GiB misc) | 9.50 |
-| **Total baseline** | **4 vCPU, 16 GB RAM across 2 nodes** | **~EUR 108/mo** |
+| Block Storage (`sbs_5k`) | ~45 GiB (30 GiB Prometheus + 5 GiB Grafana + 10 GiB misc) | ~4.30 |
+| **Total baseline** | **4 vCPU, 8 GB RAM (1 node, autoscales to 2)** | **~EUR 56/mo** |
 
-Scaling to 3 × `PRO2-XXS` during spikes brings the ceiling to ~EUR 149/mo. Using `PRO2-XXS`
-instead of `PRO2-XS` also avoids colliding with production's `PRO2-XS` quota (4 in `nl-ams-1`).
+Scaling to 2 × `DEV1-L` during spikes brings the ceiling to ~EUR 91/mo. Using `DEV1-L`
+also avoids colliding with production's `PRO2-XS` quota (4 in `nl-ams-1`).
 
 ## Prerequisites
 
