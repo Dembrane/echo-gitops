@@ -12,18 +12,19 @@ It runs:
   (`grafana.dembrane.com`, `prometheus-ingest.dembrane.com`), so if production goes down,
   observability, alerting, and deployment control stay up.
 
-## Estimated monthly cost (`nl-ams-1`)
+## Estimated monthly cost (`nl-ams-2`)
 
 | Component | Sizing | Est. EUR/mo |
 |---|---|---|
 | Kapsule control plane | Shared (free) | 0.00 |
-| Worker pool (`DEV1-L`) | 1 × (4 vCPU, 8 GB RAM, incl. IPv4) | ~35.00 |
-| Ingress Load Balancer (`LB-S`) | 1 × `nl-ams-1` | 16.79 |
+| Worker pool (`PRO2-XXS`) | 1 × (2 vCPU, 8 GB RAM) | 40.95 |
+| Ingress Load Balancer (`LB-S`) | 1 × `nl-ams-2` | 16.79 |
 | Block Storage (`sbs_5k`) | ~45 GiB (30 GiB Prometheus + 5 GiB Grafana + 10 GiB misc) | ~4.30 |
-| **Total baseline** | **4 vCPU, 8 GB RAM (1 node, autoscales to 2)** | **~EUR 56/mo** |
+| **Total baseline** | **2 vCPU, 8 GB RAM (1 node, autoscales to 2)** | **~EUR 62/mo** |
 
-Scaling to 2 × `DEV1-L` during spikes brings the ceiling to ~EUR 91/mo. Using `DEV1-L`
-also avoids colliding with production's `PRO2-XS` quota (4 in `nl-ams-1`).
+Scaling to 2 × `PRO2-XXS` during spikes brings the ceiling to ~EUR 103/mo. Placing ops in
+`nl-ams-2` on production-grade `PRO2-XXS` isolates it from production's AZ (`nl-ams-1`) and
+avoids colliding with production's `PRO2-XS` quota.
 
 ## Prerequisites
 

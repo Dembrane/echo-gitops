@@ -10,7 +10,7 @@ variable "region" {
 
 variable "zone" {
   type    = string
-  default = "nl-ams-1"
+  default = "nl-ams-2"
 }
 
 variable "k8s_version" {
@@ -21,16 +21,16 @@ variable "k8s_version" {
 
 variable "node_type" {
   type = string
-  # DEV1-L (4 vCPU, 8 GB RAM, amd64, ~EUR 35/mo incl. IPv4 in nl-ams-1) keeps the ops
-  # cluster lean (~EUR 56/mo baseline with 1 node) and avoids competing with production's
-  # PRO2-XS quota (4 in nl-ams-1). Matches infra/scaleway/variables.tf.
+  # PRO2-XXS (2 vCPU, 8 GB RAM, amd64, ~EUR 40.95/mo in nl-ams-2) keeps the ops cluster
+  # on production-grade hardware (~EUR 62/mo baseline with 1 node), isolates it in a separate
+  # AZ from prod (nl-ams-1), and avoids competing with prod's PRO2-XS quota.
   description = "Kapsule node type for the operations cluster."
-  default     = "DEV1-L"
+  default     = "PRO2-XXS"
 }
 
 variable "pool_size" {
   type        = number
-  description = "Baseline node count. One 4 vCPU / 8 GB node fits hub Argo CD and central Grafana/Prometheus/Alertmanager; autoscales up to pool_max_size on spikes."
+  description = "Baseline node count. One 2 vCPU / 8 GB production-grade node fits hub Argo CD and central Grafana/Prometheus/Alertmanager; autoscales up to pool_max_size on spikes."
   default     = 1
 }
 

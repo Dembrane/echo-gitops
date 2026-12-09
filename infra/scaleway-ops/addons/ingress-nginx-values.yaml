@@ -4,6 +4,6 @@ controller:
     type: LoadBalancer
     externalTrafficPolicy: Local
     annotations:
-      service.beta.kubernetes.io/scw-loadbalancer-zone: nl-ams-1
+      service.beta.kubernetes.io/scw-loadbalancer-zone: nl-ams-2
   metrics:
     enabled: true
