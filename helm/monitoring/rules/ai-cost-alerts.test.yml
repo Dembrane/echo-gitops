@@ -4,18 +4,18 @@ rule_files:
 evaluation_interval: 1m
 
 tests:
-  # Paid account crosses 50% of its €100/mo fallback reference and stays there for 15m.
-  # Another account stays at 30% and must not alert.
+  # Paid account reaches 50% (€100 MTD) of its €200/mo fallback reference and stays there for 15m.
+  # Another account stays just below, at €99 (49.5%), and must not alert.
   - interval: 1m
     input_series:
       - series: 'dembrane_ai_account_spend_mtd_eur{account_id="aaaa1111", account_name="Acme Org", tier="pro", account_scope="organisation"}'
-        values: '55+0x20'
+        values: '100+0x20'
       - series: 'dembrane_ai_account_monthly_plan_eur{account_id="aaaa1111", account_name="Acme Org", tier="pro", threshold_source="fallback"}'
-        values: '100+0x20'
+        values: '200+0x20'
       - series: 'dembrane_ai_account_spend_mtd_eur{account_id="bbbb2222", account_name="Small Org", tier="pro", account_scope="organisation"}'
-        values: '30+0x20'
+        values: '99+0x20'
       - series: 'dembrane_ai_account_monthly_plan_eur{account_id="bbbb2222", account_name="Small Org", tier="pro", threshold_source="fallback"}'
-        values: '100+0x20'
+        values: '200+0x20'
     alert_rule_test:
       - eval_time: 10m
         alertname: AccountAISpendOverHalfPlan
@@ -31,7 +31,7 @@ tests:
               tier: pro
             exp_annotations:
               title: "Account Acme Org crossed 50% of monthly AI spend threshold"
-              summary: "Acme Org (pro) is at 55% of its monthly plan reference (€55.00 MTD)."
+              summary: "Acme Org (pro) is at 50% of its monthly plan reference (€100.00 MTD)."
               impact: "Alert only: the customer is not blocked. Margin on this account is tightening and may exceed its monthly plan value if usage continues."
               action: "Open the AI cost dashboard filtered to this account, check spend by provider, model and operation, and review the account plan if needed."
               link: "https://grafana.dembrane.com/d/v3-ai-cost"

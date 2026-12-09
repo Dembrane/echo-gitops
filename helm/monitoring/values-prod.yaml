@@ -143,7 +143,7 @@ aiCostExporter:
   enabled: true
   minInterval: "5m"
   sslmode: "require"
-  fallbackMonthlyPlanEur: 100.0
+  fallbackMonthlyPlanEur: 200.0
 
 # Enable on Scaleway prod once sealed secret scaleway-billing-credentials is applied.
 scalewayBillingExporter:

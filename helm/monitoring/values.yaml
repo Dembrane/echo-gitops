@@ -137,7 +137,7 @@ aiCostExporter:
   sslmode: "require"
   # Fallback 100% monthly plan reference (EUR) when obs.ai_accounts.budget_micro_eur is null
   # (paid accounts without a populated plan price yet): 50% alert fires at half of this value.
-  fallbackMonthlyPlanEur: 100.0
+  fallbackMonthlyPlanEur: 200.0
   resources:
     requests:
       cpu: "15m"
