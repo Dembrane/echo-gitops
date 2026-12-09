@@ -57,7 +57,7 @@ env:
 
   # Models: Scaleway Generative APIs, in the EU. Same settings as the EU instance.
   LLM_PROVIDER: openai-compatible
-  LLM_BASE_URL: https://api.scaleway.ai/v1
+  LLM_BASE_URL: https://api.scaleway.ai/34130b6b-49e1-49b4-97a4-41e113c5bf89/v1
   LLM_COMPAT_TEXT_FAST: glm-5.3
   LLM_COMPAT_MULTI_MODAL_FAST: glm-5.3
   LLM_COMPAT_MULTI_MODAL_PRO: glm-5.3
