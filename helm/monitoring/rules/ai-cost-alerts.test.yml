@@ -1,0 +1,87 @@
+# promtool test rules helm/monitoring/rules/ai-cost-alerts.test.yml
+rule_files:
+  - app-alerts.yml
+evaluation_interval: 1m
+
+tests:
+  # Paid account crosses 50% of its €100/mo fallback reference and stays there for 15m.
+  # Another account stays at 30% and must not alert.
+  - interval: 1m
+    input_series:
+      - series: 'dembrane_ai_account_spend_mtd_eur{account_id="aaaa1111", account_name="Acme Org", tier="pro", account_scope="organisation"}'
+        values: '55+0x20'
+      - series: 'dembrane_ai_account_monthly_plan_eur{account_id="aaaa1111", account_name="Acme Org", tier="pro", threshold_source="fallback"}'
+        values: '100+0x20'
+      - series: 'dembrane_ai_account_spend_mtd_eur{account_id="bbbb2222", account_name="Small Org", tier="pro", account_scope="organisation"}'
+        values: '30+0x20'
+      - series: 'dembrane_ai_account_monthly_plan_eur{account_id="bbbb2222", account_name="Small Org", tier="pro", threshold_source="fallback"}'
+        values: '100+0x20'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: AccountAISpendOverHalfPlan
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: AccountAISpendOverHalfPlan
+        exp_alerts:
+          - exp_labels:
+              severity: notice
+              component: ai-cost
+              account_id: aaaa1111
+              account_name: Acme Org
+              tier: pro
+            exp_annotations:
+              title: "Account Acme Org crossed 50% of monthly AI spend threshold"
+              summary: "Acme Org (pro) is at 55% of its monthly plan reference (€55.00 MTD)."
+              impact: "Alert only: the customer is not blocked. Margin on this account is tightening and may exceed its monthly plan value if usage continues."
+              action: "Open the AI cost dashboard filtered to this account, check spend by provider, model and operation, and review the account plan if needed."
+              link: "https://grafana.dembrane.com/d/v3-ai-cost"
+
+  # Daily spike:
+  # - Spike Org: €12 today vs €2/day 7d avg (6x, >=€5 floor) -> alerts after 15m.
+  # - Quiet Burst Org: €30 today vs €0/day 7d avg (>=€25 cold-start floor) -> alerts after 15m.
+  # - Tiny Org: €0.60 today vs €0.10/day 7d avg (6x, but below €5 floor) -> must NOT alert.
+  - interval: 1m
+    input_series:
+      - series: 'dembrane_ai_account_spend_today_eur{account_id="cccc3333", account_name="Spike Org", tier="team"}'
+        values: '12+0x20'
+      - series: 'dembrane_ai_account_spend_7d_avg_daily_eur{account_id="cccc3333", account_name="Spike Org", tier="team"}'
+        values: '2+0x20'
+      - series: 'dembrane_ai_account_spend_today_eur{account_id="dddd4444", account_name="Quiet Burst Org", tier="enterprise"}'
+        values: '30+0x20'
+      - series: 'dembrane_ai_account_spend_7d_avg_daily_eur{account_id="dddd4444", account_name="Quiet Burst Org", tier="enterprise"}'
+        values: '0+0x20'
+      - series: 'dembrane_ai_account_spend_today_eur{account_id="eeee5555", account_name="Tiny Org", tier="free"}'
+        values: '0.6+0x20'
+      - series: 'dembrane_ai_account_spend_7d_avg_daily_eur{account_id="eeee5555", account_name="Tiny Org", tier="free"}'
+        values: '0.1+0x20'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: AccountAIDailySpendSpike
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: AccountAIDailySpendSpike
+        exp_alerts:
+          - exp_labels:
+              severity: notice
+              component: ai-cost
+              account_id: cccc3333
+              account_name: Spike Org
+              tier: team
+            exp_annotations:
+              title: "Daily AI spend spike for Spike Org"
+              summary: "Spike Org (team) has spent €12.00 today (UTC), well above its 7-day daily average."
+              impact: "Alert only: the customer is not blocked. A sharp single-day jump can point to a retry loop, a large batch upload or a costly model fallback."
+              action: "Open the AI cost dashboard filtered to this account and check today's spend by provider, model and operation."
+              link: "https://grafana.dembrane.com/d/v3-ai-cost"
+          - exp_labels:
+              severity: notice
+              component: ai-cost
+              account_id: dddd4444
+              account_name: Quiet Burst Org
+              tier: enterprise
+            exp_annotations:
+              title: "Daily AI spend spike for Quiet Burst Org"
+              summary: "Quiet Burst Org (enterprise) has spent €30.00 today (UTC), well above its 7-day daily average."
+              impact: "Alert only: the customer is not blocked. A sharp single-day jump can point to a retry loop, a large batch upload or a costly model fallback."
+              action: "Open the AI cost dashboard filtered to this account and check today's spend by provider, model and operation."
+              link: "https://grafana.dembrane.com/d/v3-ai-cost"

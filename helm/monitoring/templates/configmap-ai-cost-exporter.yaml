@@ -1,0 +1,180 @@
+{{- if (.Values.aiCostExporter).enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ai-cost-exporter-config
+  namespace: monitoring
+data:
+  sql_exporter.yml.tmpl: |
+    global:
+      scrape_timeout: 25s
+      scrape_timeout_offset: 500ms
+      min_interval: {{ (.Values.aiCostExporter).minInterval | default "5m" }}
+      max_connections: 2
+      max_idle_connections: 1
+
+    target:
+      data_source_name: "__DSN__"
+      collectors:
+        - ai_cost
+
+    collectors:
+      - collector_name: ai_cost
+        min_interval: {{ (.Values.aiCostExporter).minInterval | default "5m" }}
+        metrics:
+          # Current UTC month-to-date AI spend per active billing account (EUR).
+          - metric_name: dembrane_ai_account_spend_mtd_eur
+            type: gauge
+            help: "Current UTC month-to-date AI spend per billing account in EUR."
+            key_labels:
+              - account_id
+              - account_name
+              - tier
+              - account_scope
+            values:
+              - mtd_eur
+            query: |
+              with bounds as (
+                select date_trunc('month', now() at time zone 'UTC')::date as mtd_start
+              ), mtd as (
+                select s.billing_account_id, sum(s.cost_micro_eur) as mtd_micro_eur
+                from obs.ai_spend_base s cross join bounds b
+                where s.day >= b.mtd_start and s.payer = 'account'
+                group by 1
+              )
+              select
+                left(m.billing_account_id::text, 8) as account_id,
+                coalesce(nullif(a.name, ''), left(m.billing_account_id::text, 8)) as account_name,
+                coalesce(a.tier, 'unknown') as tier,
+                coalesce(a.account_scope, 'unknown') as account_scope,
+                (m.mtd_micro_eur / 1000000.0)::double precision as mtd_eur
+              from mtd m
+              left join obs.ai_accounts a on a.billing_account_id = m.billing_account_id
+              where coalesce(a.deleted, false) = false
+                and m.mtd_micro_eur > 0;
+
+          # Monthly plan reference (100%) per active billing account (EUR), used for 50% spend alerts.
+          # Uses obs.ai_accounts.budget_micro_eur when set; falls back to fallbackMonthlyPlanEur
+          # when a paid account's monthly plan price is not populated in obs yet.
+          - metric_name: dembrane_ai_account_monthly_plan_eur
+            type: gauge
+            help: "Monthly plan or budget reference per billing account in EUR (alerts only, never blocking)."
+            key_labels:
+              - account_id
+              - account_name
+              - tier
+              - threshold_source
+            values:
+              - plan_eur
+            query: |
+              with bounds as (
+                select date_trunc('month', now() at time zone 'UTC')::date as mtd_start
+              ), mtd as (
+                select s.billing_account_id, sum(s.cost_micro_eur) as mtd_micro_eur
+                from obs.ai_spend_base s cross join bounds b
+                where s.day >= b.mtd_start and s.payer = 'account'
+                group by 1
+              )
+              select
+                left(m.billing_account_id::text, 8) as account_id,
+                coalesce(nullif(a.name, ''), left(m.billing_account_id::text, 8)) as account_name,
+                coalesce(a.tier, 'unknown') as tier,
+                case
+                  when a.budget_micro_eur is not null and a.budget_micro_eur > 0 then 'budget'
+                  else 'fallback'
+                end as threshold_source,
+                case
+                  when a.budget_micro_eur is not null and a.budget_micro_eur > 0
+                    then (a.budget_micro_eur / 1000000.0)::double precision
+                  else {{ (.Values.aiCostExporter).fallbackMonthlyPlanEur | default 100.0 }}::double precision
+                end as plan_eur
+              from mtd m
+              left join obs.ai_accounts a on a.billing_account_id = m.billing_account_id
+              where coalesce(a.deleted, false) = false
+                and m.mtd_micro_eur > 0;
+
+          # Today (UTC) and trailing 7-day average daily spend per active billing account (EUR),
+          # used to detect abnormal single-day spend spikes.
+          - metric_name: dembrane_ai_account_spend_today_eur
+            type: gauge
+            help: "Current UTC day AI spend per billing account in EUR."
+            key_labels:
+              - account_id
+              - account_name
+              - tier
+            values:
+              - today_eur
+            query: |
+              with bounds as (
+                select (now() at time zone 'UTC')::date as today_utc
+              ), today as (
+                select s.billing_account_id, sum(s.cost_micro_eur) as today_micro_eur
+                from obs.ai_spend_base s cross join bounds b
+                where s.day = b.today_utc and s.payer = 'account'
+                group by 1
+              )
+              select
+                left(t.billing_account_id::text, 8) as account_id,
+                coalesce(nullif(a.name, ''), left(t.billing_account_id::text, 8)) as account_name,
+                coalesce(a.tier, 'unknown') as tier,
+                (t.today_micro_eur / 1000000.0)::double precision as today_eur
+              from today t
+              left join obs.ai_accounts a on a.billing_account_id = t.billing_account_id
+              where coalesce(a.deleted, false) = false
+                and t.today_micro_eur > 0;
+
+          - metric_name: dembrane_ai_account_spend_7d_avg_daily_eur
+            type: gauge
+            help: "Trailing 7-day (excluding today) average daily AI spend per billing account in EUR."
+            key_labels:
+              - account_id
+              - account_name
+              - tier
+            values:
+              - avg_7d_eur
+            query: |
+              with bounds as (
+                select
+                  (now() at time zone 'UTC')::date as today_utc,
+                  ((now() at time zone 'UTC')::date - 7) as d7_start
+              ), active_today as (
+                select distinct s.billing_account_id
+                from obs.ai_spend_base s cross join bounds b
+                where s.day = b.today_utc and s.payer = 'account' and s.cost_micro_eur > 0
+              ), prev_7d as (
+                select s.billing_account_id, sum(s.cost_micro_eur) as prev_micro_eur
+                from obs.ai_spend_base s cross join bounds b
+                where s.day >= b.d7_start and s.day < b.today_utc and s.payer = 'account'
+                group by 1
+              )
+              select
+                left(t.billing_account_id::text, 8) as account_id,
+                coalesce(nullif(a.name, ''), left(t.billing_account_id::text, 8)) as account_name,
+                coalesce(a.tier, 'unknown') as tier,
+                (coalesce(p.prev_micro_eur, 0) / 7000000.0)::double precision as avg_7d_eur
+              from active_today t
+              left join prev_7d p on p.billing_account_id = t.billing_account_id
+              left join obs.ai_accounts a on a.billing_account_id = t.billing_account_id
+              where coalesce(a.deleted, false) = false;
+
+          # Month-to-date AI spend by provider, model and payer (EUR) for Prometheus & reconciliation.
+          - metric_name: dembrane_ai_spend_mtd_eur
+            type: gauge
+            help: "Current UTC month-to-date AI spend by provider, model and payer in EUR."
+            key_labels:
+              - provider
+              - model
+              - payer
+            values:
+              - mtd_eur
+            query: |
+              select
+                coalesce(provider, 'unknown') as provider,
+                model,
+                payer,
+                (sum(cost_micro_eur) / 1000000.0)::double precision as mtd_eur
+              from obs.ai_spend_base
+              where day >= date_trunc('month', now() at time zone 'UTC')::date
+              group by 1, 2, 3
+              having sum(cost_micro_eur) > 0;
+{{- end }}

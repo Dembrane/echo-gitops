@@ -1,0 +1,111 @@
+{{- if (.Values.aiCostExporter).enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-cost-exporter
+  namespace: monitoring
+  labels:
+    app: ai-cost-exporter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ai-cost-exporter
+  template:
+    metadata:
+      labels:
+        app: ai-cost-exporter
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap-ai-cost-exporter.yaml") . | sha256sum }}
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9399"
+        prometheus.io/path: "/metrics"
+    spec:
+      {{- include "monitoring.nodeSelector" . | nindent 6 }}
+      initContainers:
+        # Builds the Postgres DSN from the existing grafana-obs-db secret with URL-encoded
+        # user/password into an in-memory emptyDir, so special password characters never break parsing.
+        - name: render-config
+          image: python:3.11-slim
+          command:
+            - python3
+            - -c
+            - |
+              import os, sys, urllib.parse
+              host = os.environ.get("OBS_PROD_DB_HOST", "")
+              name = os.environ.get("OBS_PROD_DB_NAME", "")
+              user = os.environ.get("OBS_PROD_DB_USER", "")
+              pwd = os.environ.get("OBS_PROD_DB_PASSWORD", "")
+              sslmode = os.environ.get("OBS_PROD_DB_SSLMODE", "require")
+              if not (host and name and user and pwd):
+                  print("grafana-obs-db secret keys missing; cannot render sql_exporter config", file=sys.stderr)
+                  sys.exit(1)
+              dsn = f"postgresql://{urllib.parse.quote(user, safe='')}:{urllib.parse.quote(pwd, safe='')}@{host}/{urllib.parse.quote(name, safe='')}?sslmode={urllib.parse.quote(sslmode, safe='')}"
+              with open("/tmpl/sql_exporter.yml.tmpl") as f:
+                  cfg = f.read().replace("__DSN__", dsn)
+              with open("/run/sql-exporter/sql_exporter.yml", "w") as f:
+                  f.write(cfg)
+          env:
+            - name: OBS_PROD_DB_SSLMODE
+              value: {{ (.Values.aiCostExporter).sslmode | default "require" | quote }}
+            {{- range $part := list "HOST" "NAME" "USER" "PASSWORD" }}
+            - name: {{ printf "OBS_PROD_DB_%s" $part }}
+              valueFrom:
+                secretKeyRef:
+                  name: grafana-obs-db
+                  key: {{ printf "OBS_PROD_DB_%s" $part }}
+                  optional: true
+            {{- end }}
+          volumeMounts:
+            - name: config-tmpl
+              mountPath: /tmpl
+              readOnly: true
+            - name: rendered-config
+              mountPath: /run/sql-exporter
+          resources:
+            requests:
+              cpu: "10m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
+      containers:
+        - name: sql-exporter
+          image: burningalchemist/sql_exporter:0.15.0
+          args:
+            - -config.file=/run/sql-exporter/sql_exporter.yml
+            - -web.listen-address=:9399
+          ports:
+            - name: http-metrics
+              containerPort: 9399
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 9399
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 9399
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          volumeMounts:
+            - name: rendered-config
+              mountPath: /run/sql-exporter
+              readOnly: true
+          resources:
+            requests:
+              cpu: {{ ((.Values.aiCostExporter).resources).requests.cpu | default "15m" | quote }}
+              memory: {{ ((.Values.aiCostExporter).resources).requests.memory | default "32Mi" | quote }}
+            limits:
+              cpu: {{ ((.Values.aiCostExporter).resources).limits.cpu | default "100m" | quote }}
+              memory: {{ ((.Values.aiCostExporter).resources).limits.memory | default "128Mi" | quote }}
+      volumes:
+        - name: config-tmpl
+          configMap:
+            name: ai-cost-exporter-config
+        - name: rendered-config
+          emptyDir:
+            medium: Memory
+{{- end }}

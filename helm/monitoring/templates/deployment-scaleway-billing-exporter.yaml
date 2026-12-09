@@ -1,0 +1,77 @@
+{{- if (.Values.scalewayBillingExporter).enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scaleway-billing-exporter
+  namespace: monitoring
+  labels:
+    app: scaleway-billing-exporter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: scaleway-billing-exporter
+  template:
+    metadata:
+      labels:
+        app: scaleway-billing-exporter
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap-scaleway-billing-exporter.yaml") . | sha256sum }}
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9401"
+        prometheus.io/path: "/metrics"
+    spec:
+      {{- include "monitoring.nodeSelector" . | nindent 6 }}
+      containers:
+        - name: exporter
+          image: python:3.11-slim
+          command: ["python3", "/scripts/exporter.py"]
+          ports:
+            - name: http-metrics
+              containerPort: 9401
+          env:
+            - name: PORT
+              value: "9401"
+            - name: REFRESH_SECONDS
+              value: {{ (.Values.scalewayBillingExporter).refreshSeconds | default 900 | quote }}
+            - name: SCW_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ (.Values.scalewayBillingExporter).secretName | default "scaleway-billing-credentials" }}
+                  key: SCW_SECRET_KEY
+                  optional: true
+            - name: SCW_ORGANIZATION_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ (.Values.scalewayBillingExporter).secretName | default "scaleway-billing-credentials" }}
+                  key: SCW_ORGANIZATION_ID
+                  optional: true
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 9401
+            initialDelaySeconds: 5
+            periodSeconds: 30
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 9401
+            initialDelaySeconds: 15
+            periodSeconds: 60
+          volumeMounts:
+            - name: script
+              mountPath: /scripts
+              readOnly: true
+          resources:
+            requests:
+              cpu: "10m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "128Mi"
+      volumes:
+        - name: script
+          configMap:
+            name: scaleway-billing-exporter-script
+            defaultMode: 0o555
+{{- end }}

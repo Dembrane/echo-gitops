@@ -188,8 +188,23 @@ The application rules are `rules/app-alerts.yml`, the routing and the Slack mess
 ```
 promtool check rules helm/monitoring/rules/app-alerts.yml
 promtool test rules helm/monitoring/rules/app-alerts.test.yml
+promtool test rules helm/monitoring/rules/ai-cost-alerts.test.yml
 amtool check-config helm/monitoring/alertmanager/alertmanager.yml
 ```
+
+### AI cost alerts and Scaleway billing reconciliation
+
+`ai-cost-exporter` (`aiCostExporter.enabled: true` in `values-prod.yaml`) runs `burningalchemist/sql_exporter` against the existing read-only `grafana-obs-db` secret every 5 minutes (`obs.ai_spend_base` and `obs.ai_accounts`) and exposes per-account MTD and daily AI spend gauges to Prometheus.
+
+Two notice-level rules in `rules/app-alerts.yml` (group `ai-cost`) post to `#alerts-prod` via Alertmanager (**alerts only, never blocking paying customers**):
+
+- **50% monthly plan threshold** (`AccountAISpendOverHalfPlan`): fires when an active account's UTC month-to-date AI spend reaches 50% of its monthly plan reference (`obs.ai_accounts.budget_micro_eur` where set, else `aiCostExporter.fallbackMonthlyPlanEur`, default `100.0` EUR -> €50 alert threshold).
+- **Daily spend spike** (`AccountAIDailySpendSpike`): fires when an account's today (UTC) spend is both >= 3x its trailing 7-day daily average and >= €5, or >= €25 in a single day after a quiet 7-day baseline.
+
+To tie live Scaleway `billing/v2beta1/consumptions` into the `Scaleway billing consumptions by product (MTD)` panel on `/d/v3-ai-cost`:
+
+1. Seal a read-only billing credential secret (`scaleway-billing-credentials` in namespace `monitoring`) with keys `SCW_SECRET_KEY` and `SCW_ORGANIZATION_ID` using `kubeseal` against the Scaleway prod cluster and apply it.
+2. Set `scalewayBillingExporter.enabled: true` in `values-prod-scaleway.yaml` (or pass `--set scalewayBillingExporter.enabled=true`). The exporter polls `GET https://api.scaleway.com/billing/v2beta1/consumptions?organization_id=...&billing_period=YYYY-MM` every 15 minutes and exposes `scaleway_billing_consumption_eur{category_name,product_name,project_id,billing_period}` on `:9401/metrics`.
 
 Every alert carries three sentences: `summary` (what happened), `impact` (who feels it) and
 `action` (the first step). The Slack message is made of those three. A `critical` alert tags

@@ -136,3 +136,17 @@ google:
   loggingPlugin:
     id: googlecloud-logging-datasource
     version: "1.6.3"
+
+# Exports per-account AI spend gauges from obs.* (using existing grafana-obs-db secret)
+# for 50% monthly plan and daily spike Slack alerts (alerts only, never blocking).
+aiCostExporter:
+  enabled: true
+  minInterval: "5m"
+  sslmode: "require"
+  fallbackMonthlyPlanEur: 100.0
+
+# Enable on Scaleway prod once sealed secret scaleway-billing-credentials is applied.
+scalewayBillingExporter:
+  enabled: false
+  refreshSeconds: 900
+  secretName: scaleway-billing-credentials

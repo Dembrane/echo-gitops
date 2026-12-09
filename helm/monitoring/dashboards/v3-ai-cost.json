@@ -2,7 +2,9 @@
   "uid": "v3-ai-cost",
   "title": "dembrane v3: AI usage and cost",
   "description": "What AI costs and where it goes: total, per account, feature, operation and model, with budgets and trends. The same numbers and names as the staff AI costs panel, plus history. Days are UTC. Names only, never text.",
-  "tags": ["dembrane-v3"],
+  "tags": [
+    "dembrane-v3"
+  ],
   "schemaVersion": 38,
   "version": 1,
   "editable": true,
@@ -13,41 +15,2261 @@
   "timezone": "utc",
   "weekStart": "monday",
   "refresh": "5m",
-  "time": {"from": "now/M", "to": "now"},
+  "time": {
+    "from": "now/M",
+    "to": "now"
+  },
   "timepicker": {},
-  "annotations": {"list": []},
-  "links": [{"type": "link", "title": "AI", "url": "/d/v3-ai", "icon": "dashboard", "keepTime": false, "includeVars": true, "targetBlank": false, "asDropdown": false, "tags": [], "tooltip": ""}],
-  "templating": {"list": [
-    {"type": "datasource", "name": "ds", "label": "Environment", "query": "postgres", "regex": "/^dembrane (?!sam$)/", "current": {"text": "dembrane prod", "value": "dembrane prod", "selected": true}, "hide": 0, "includeAll": false, "multi": false, "refresh": 1},
-    {"name": "account", "label": "Account", "type": "query", "datasource": {"type": "postgres", "uid": "${ds}"}, "query": "SELECT name || ' · ' || left(billing_account_id::text, 8) AS __text, billing_account_id::text AS __value FROM obs.ai_accounts ORDER BY name, billing_account_id", "definition": "SELECT name || ' · ' || left(billing_account_id::text, 8) AS __text, billing_account_id::text AS __value FROM obs.ai_accounts ORDER BY name, billing_account_id", "refresh": 1, "multi": true, "includeAll": true, "allValue": "'__all'", "current": {"text": "All", "value": "$__all", "selected": true}, "hide": 0, "options": [], "sort": 0}
-  ]},
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "type": "link",
+      "title": "AI",
+      "url": "/d/v3-ai",
+      "icon": "dashboard",
+      "keepTime": false,
+      "includeVars": true,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": ""
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "type": "datasource",
+        "name": "ds",
+        "label": "Environment",
+        "query": "postgres",
+        "regex": "/^dembrane (?!sam$)/",
+        "current": {
+          "text": "dembrane prod",
+          "value": "dembrane prod",
+          "selected": true
+        },
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "refresh": 1
+      },
+      {
+        "name": "account",
+        "label": "Account",
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "${ds}"
+        },
+        "query": "SELECT name || ' \u00b7 ' || left(billing_account_id::text, 8) AS __text, billing_account_id::text AS __value FROM obs.ai_accounts ORDER BY name, billing_account_id",
+        "definition": "SELECT name || ' \u00b7 ' || left(billing_account_id::text, 8) AS __text, billing_account_id::text AS __value FROM obs.ai_accounts ORDER BY name, billing_account_id",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "'__all'",
+        "current": {
+          "text": "All",
+          "value": "$__all",
+          "selected": true
+        },
+        "hide": 0,
+        "options": [],
+        "sort": 0
+      }
+    ]
+  },
   "panels": [
-    {"id": 1, "type": "text", "title": "How to read this dashboard", "gridPos": {"h": 4, "w": 24, "x": 0, "y": 0}, "options": {"mode": "markdown", "content": "Days are UTC. Cost shows four decimals, cut off and never rounded up, the same as the staff AI costs panel; budgets show two. Cost panels follow the time picker (this month so far by default); cost is rounded to the day, so a range always covers whole days. The budget, percent used and override columns and the list of free accounts near their budget show where each account stands right now and do not follow the time picker. The staff AI costs panel can switch between this month and last month; on its Last month view it shows last month's budgets, so compare only the cost columns for a past month. Pick one or more accounts in the Account dropdown and every panel shows just those accounts. Unattributed, internal and deleted-account spend, the gaps and the health checks have no account behind them, so they show only under All."}},
-    {"id": 2, "type": "row", "title": "Totals", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 4}},
-    {"id": 3, "type": "stat", "title": "Total spend", "description": "All AI cost in the selected time: accounts, internal and unattributed. Same as the total of the staff AI costs panel for the same month.", "datasource": {"type": "postgres", "uid": "${ds}"}, "gridPos": {"h": 4, "w": 4, "x": 0, "y": 5}, "targets": [{"refId": "A", "datasource": {"type": "postgres", "uid": "${ds}"}, "rawSql": "select trunc(coalesce(sum(cost_micro_eur), 0) / 1000000.0, 4) as value from obs.ai_spend_base where $__timeFilter(day) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring}))", "format": "table", "rawQuery": true, "editorMode": "code"}], "options": {"reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}, "orientation": "auto", "textMode": "value", "colorMode": "value", "graphMode": "none", "justifyMode": "auto", "text": {"titleSize": 14, "valueSize": 26}}, "fieldConfig": {"defaults": {"unit": "currencyEUR", "decimals": 4, "noValue": "0", "color": {"mode": "fixed", "fixedColor": "text"}, "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]}}, "overrides": []}},
-    {"id": 4, "type": "stat", "title": "Charged to accounts", "description": "Cost charged to a customer account (payer is account), including accounts deleted since. Sample projects count too: their cost comes out of the account's budget like any other project.", "datasource": {"type": "postgres", "uid": "${ds}"}, "gridPos": {"h": 4, "w": 4, "x": 4, "y": 5}, "targets": [{"refId": "A", "datasource": {"type": "postgres", "uid": "${ds}"}, "rawSql": "select trunc(coalesce(sum(cost_micro_eur), 0) / 1000000.0, 4) as value from obs.ai_spend_base where $__timeFilter(day) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})) and payer = 'account'", "format": "table", "rawQuery": true, "editorMode": "code"}], "options": {"reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}, "orientation": "auto", "textMode": "value", "colorMode": "value", "graphMode": "none", "justifyMode": "auto", "text": {"titleSize": 14, "valueSize": 26}}, "fieldConfig": {"defaults": {"unit": "currencyEUR", "decimals": 4, "noValue": "0", "color": {"mode": "fixed", "fixedColor": "text"}, "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]}}, "overrides": []}},
-    {"id": 5, "type": "stat", "title": "Unattributed", "description": "Cost with no account to charge it to. Same as Unattributed in the staff panel. Green at zero, red above: in a healthy system it is zero, and the Gaps row says which feature made the calls. Shows only when Account is All.", "datasource": {"type": "postgres", "uid": "${ds}"}, "gridPos": {"h": 4, "w": 4, "x": 8, "y": 5}, "targets": [{"refId": "A", "datasource": {"type": "postgres", "uid": "${ds}"}, "rawSql": "select case when '__all' IN (${account:sqlstring}) then case when sum(cost_micro_eur) between 1 and 99 then 0.0001 else trunc(coalesce(sum(cost_micro_eur), 0) / 1000000.0, 4) end end as value from obs.ai_spend_base where $__timeFilter(day) and payer = 'unattributed'", "format": "table", "rawQuery": true, "editorMode": "code"}], "options": {"reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}, "orientation": "auto", "textMode": "value", "colorMode": "value", "graphMode": "none", "justifyMode": "auto", "text": {"titleSize": 14, "valueSize": 26}}, "fieldConfig": {"defaults": {"unit": "currencyEUR", "decimals": 4, "noValue": "All accounts only", "color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 5e-07}]}}, "overrides": []}},
-    {"id": 6, "type": "stat", "title": "Internal", "description": "Staff demo builds and voice input outside a project: recorded and paid by us, never charged to an account. Same as Internal in the staff panel. Shows only when Account is All.", "datasource": {"type": "postgres", "uid": "${ds}"}, "gridPos": {"h": 4, "w": 4, "x": 12, "y": 5}, "targets": [{"refId": "A", "datasource": {"type": "postgres", "uid": "${ds}"}, "rawSql": "select case when '__all' IN (${account:sqlstring}) then trunc(coalesce(sum(cost_micro_eur), 0) / 1000000.0, 4) end as value from obs.ai_spend_base where $__timeFilter(day) and payer = 'internal'", "format": "table", "rawQuery": true, "editorMode": "code"}], "options": {"reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}, "orientation": "auto", "textMode": "value", "colorMode": "value", "graphMode": "none", "justifyMode": "auto", "text": {"titleSize": 14, "valueSize": 26}}, "fieldConfig": {"defaults": {"unit": "currencyEUR", "decimals": 4, "noValue": "All accounts only", "color": {"mode": "fixed", "fixedColor": "text"}, "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]}}, "overrides": []}},
-    {"id": 7, "type": "stat", "title": "Deleted accounts", "description": "Cost on accounts that no longer exist at all (the account row was removed). Soft-deleted accounts still exist and show in the Accounts table as deleted. Same as Deleted accounts in the staff panel. Shows only when Account is All.", "datasource": {"type": "postgres", "uid": "${ds}"}, "gridPos": {"h": 4, "w": 4, "x": 16, "y": 5}, "targets": [{"refId": "A", "datasource": {"type": "postgres", "uid": "${ds}"}, "rawSql": "select case when '__all' IN (${account:sqlstring}) then trunc(coalesce(sum(cost_micro_eur), 0) / 1000000.0, 4) end as value from obs.ai_spend_base where $__timeFilter(day) and billing_account_id is not null and billing_account_id not in (select billing_account_id from obs.ai_accounts)", "format": "table", "rawQuery": true, "editorMode": "code"}], "options": {"reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}, "orientation": "auto", "textMode": "value", "colorMode": "value", "graphMode": "none", "justifyMode": "auto", "text": {"titleSize": 14, "valueSize": 26}}, "fieldConfig": {"defaults": {"unit": "currencyEUR", "decimals": 4, "noValue": "All accounts only", "color": {"mode": "fixed", "fixedColor": "text"}, "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]}}, "overrides": []}},
-    {"id": 8, "type": "bargauge", "title": "Spend by provider", "description": "Cost in the selected time by the provider that served the model. Unknown means the model is priced by more than one provider.", "datasource": {"type": "postgres", "uid": "${ds}"}, "gridPos": {"h": 7, "w": 12, "x": 0, "y": 9}, "targets": [{"refId": "A", "datasource": {"type": "postgres", "uid": "${ds}"}, "rawSql": "select provider, trunc(sum(cost_micro_eur) / 1000000.0, 4) as cost from obs.ai_spend_base where $__timeFilter(day) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})) group by 1 order by 2 desc", "format": "table", "rawQuery": true, "editorMode": "code"}], "options": {"reduceOptions": {"values": true, "calcs": [], "fields": "/^cost$/"}, "orientation": "horizontal", "displayMode": "gradient", "valueMode": "color", "showUnfilled": true, "namePlacement": "auto", "minVizWidth": 8, "minVizHeight": 16, "text": {}}, "fieldConfig": {"defaults": {"unit": "currencyEUR", "decimals": 4, "min": 0, "color": {"mode": "fixed", "fixedColor": "blue"}, "thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": null}]}}, "overrides": [{"matcher": {"id": "byName", "options": "provider"}, "properties": [{"id": "mappings", "value": [{"type": "value", "options": {"vertex": {"text": "Google Vertex", "index": 0}, "openai-compatible": {"text": "Scaleway", "index": 1}, "fake": {"text": "Test", "index": 2}, "unknown": {"text": "Unknown", "index": 3}}}]}]}]}},
-    {"id": 9, "type": "stat", "title": "This period against the previous", "description": "Cost over the complete UTC days of the selected time (today is left out until it is over) against the same number of complete days just before, and the change in percent. Shows n/a when there is no complete day yet, or when the previous period had no cost.", "datasource": {"type": "postgres", "uid": "${ds}"}, "gridPos": {"h": 7, "w": 12, "x": 12, "y": 9}, "targets": [{"refId": "A", "datasource": {"type": "postgres", "uid": "${ds}"}, "rawSql": "with r as (select $__timeFrom()::timestamptz as f, $__timeTo()::timestamptz as t),\nw as (select cf, ct, ct - cf + 1 as n from (select (((f at time zone 'UTC') - interval '1 microsecond')::date + 1) as cf, (least((t at time zone 'UTC')::date, (now() at time zone 'UTC')::date) - 1) as ct from r) x),\ns as (select sum(cost_micro_eur / 1000000.0) filter (where day between (select cf from w) and (select ct from w)) as cur, sum(cost_micro_eur / 1000000.0) filter (where day between (select cf - n from w) and (select cf - 1 from w)) as prev from obs.ai_spend_base where day >= (select cf - n from w) and day <= (select ct from w) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})))\nselect case when n < 1 then null else trunc(coalesce(cur, 0), 4) end as \"This period\", case when n < 1 then null else trunc(coalesce(prev, 0), 4) end as \"Previous period of equal length\", case when n < 1 or coalesce(prev, 0) = 0 then null else round(100 * (cur - prev) / prev, 1) end as \"Change\" from w cross join s", "format": "table", "rawQuery": true, "editorMode": "code"}], "options": {"reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}, "orientation": "auto", "textMode": "value_and_name", "colorMode": "value", "graphMode": "none", "justifyMode": "auto", "text": {"titleSize": 14, "valueSize": 26}}, "fieldConfig": {"defaults": {"unit": "currencyEUR", "decimals": 4, "noValue": "n/a", "color": {"mode": "fixed", "fixedColor": "text"}, "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]}}, "overrides": [{"matcher": {"id": "byName", "options": "This period"}, "properties": [{"id": "unit", "value": "currencyEUR"}, {"id": "decimals", "value": 4}]}, {"matcher": {"id": "byName", "options": "Previous period of equal length"}, "properties": [{"id": "unit", "value": "currencyEUR"}, {"id": "decimals", "value": 4}]}, {"matcher": {"id": "byName", "options": "Change"}, "properties": [{"id": "unit", "value": "percent"}, {"id": "decimals", "value": 1}]}]}},
-    {"id": 25, "type": "row", "title": "Gaps: these should be empty", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 16}},
-    {"id": 26, "type": "table", "title": "Unattributed spend by feature", "description": "Cost that no account and no internal payer was found for, in the selected time. Each line says which feature made the calls, so the code path that lost the account can be found. Calls that cost nothing, such as those from before metering began, are left out. Shows only when Account is All.", "datasource": {"type": "postgres", "uid": "${ds}"}, "gridPos": {"h": 8, "w": 24, "x": 0, "y": 17}, "targets": [{"refId": "A", "datasource": {"type": "postgres", "uid": "${ds}"}, "rawSql": "with o as (select operation, model, sum(calls) as calls, sum(cost_micro_eur) as cost from obs.ai_spend_base where $__timeFilter(day) and payer = 'unattributed' and cost_micro_eur > 0 and '__all' IN (${account:sqlstring}) group by 1, 2)\nselect f.group_label as \"group\", f.feature, o.operation, o.model, o.calls, trunc(o.cost / 1000000.0, 4) as cost\nfrom o cross join lateral obs.ai_feature(o.operation) f order by 6 desc, 3, 4", "format": "table", "rawQuery": true, "editorMode": "code"}], "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}}, "fieldConfig": {"defaults": {"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "filterable": false}}, "overrides": [{"matcher": {"id": "byName", "options": "cost"}, "properties": [{"id": "unit", "value": "currencyEUR"}, {"id": "decimals", "value": 4}]}, {"matcher": {"id": "byName", "options": "operation"}, "properties": [{"id": "custom.width", "value": 340}]}]}},
-    {"id": 27, "type": "table", "title": "Calls with no operation or no payer, last 30 days", "description": "Calls of the last 30 days recorded without an operation or without a payer (unattributed), newest first. For calls without an operation the service (api or worker), the model group and the kind of call identify the code path. Calls that cost nothing, such as those from before metering began, are left out. Does not follow the time picker. Shows only when Account is All.", "datasource": {"type": "postgres", "uid": "${ds}"}, "gridPos": {"h": 8, "w": 24, "x": 0, "y": 25}, "targets": [{"refId": "A", "datasource": {"type": "postgres", "uid": "${ds}"}, "rawSql": "select to_char(day, 'YYYY-MM-DD') as day, payer, service, case when operation = '' then 'none' else operation end as operation, model_group as \"model group\", kind, model, calls, trunc(cost_micro_eur / 1000000.0, 4) as cost\nfrom obs.ai_call_gaps where cost_micro_eur > 0 and '__all' IN (${account:sqlstring}) order by 1 desc, cost_micro_eur desc, 3, 4", "format": "table", "rawQuery": true, "editorMode": "code"}], "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}}, "fieldConfig": {"defaults": {"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "filterable": false}}, "overrides": [{"matcher": {"id": "byName", "options": "cost"}, "properties": [{"id": "unit", "value": "currencyEUR"}, {"id": "decimals", "value": 4}]}, {"matcher": {"id": "byName", "options": "operation"}, "properties": [{"id": "custom.width", "value": 300}]}]}},
-    {"id": 22, "type": "table", "title": "Operations without a name", "description": "Operations the feature rules do not recognise, so they sit in the group Other. A new operation here means a name is missing. An empty operation shows as Unlabelled.", "datasource": {"type": "postgres", "uid": "${ds}"}, "gridPos": {"h": 7, "w": 24, "x": 0, "y": 33}, "targets": [{"refId": "A", "datasource": {"type": "postgres", "uid": "${ds}"}, "rawSql": "with o as (select operation, sum(calls) as calls, sum(cost_micro_eur) as cost from obs.ai_spend_base where $__timeFilter(day) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})) group by 1)\nselect f.feature as operation, sum(o.calls) as calls, trunc(sum(o.cost) / 1000000.0, 4) as cost\nfrom o cross join lateral obs.ai_feature(o.operation) f where f.feature_group = 'other' group by 1 order by 3 desc, 1", "format": "table", "rawQuery": true, "editorMode": "code"}], "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}}, "fieldConfig": {"defaults": {"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "filterable": false}}, "overrides": [{"matcher": {"id": "byName", "options": "cost"}, "properties": [{"id": "unit", "value": "currencyEUR"}, {"id": "decimals", "value": 4}]}, {"matcher": {"id": "byName", "options": "operation"}, "properties": [{"id": "custom.width", "value": 340}]}]}},
-    {"id": 10, "type": "row", "title": "Accounts", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 40}},
-    {"id": 11, "type": "table", "title": "Accounts", "description": "Accounts with cost in the selected time, biggest first. Cost follows the time picker; budget, percent used and override end are as of now.", "datasource": {"type": "postgres", "uid": "${ds}"}, "gridPos": {"h": 10, "w": 24, "x": 0, "y": 41}, "targets": [{"refId": "A", "datasource": {"type": "postgres", "uid": "${ds}"}, "rawSql": "select a.name, left(a.billing_account_id::text, 8) as id, a.tier, a.account_scope as scope, trunc(s.cost, 4) as \"cost in range\", a.budget_micro_eur / 1000000.0 as budget, a.percent_used as \"percent used\", a.unlimited, a.override_until as \"override ends\", a.deleted\nfrom obs.ai_accounts a join (select billing_account_id, sum(cost_micro_eur / 1000000.0) as cost from obs.ai_spend_base where $__timeFilter(day) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})) group by 1) s on s.billing_account_id = a.billing_account_id\norder by s.cost desc, a.billing_account_id", "format": "table", "rawQuery": true, "editorMode": "code"}], "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}}, "fieldConfig": {"defaults": {"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "filterable": true}}, "overrides": [{"matcher": {"id": "byName", "options": "cost in range"}, "properties": [{"id": "unit", "value": "currencyEUR"}, {"id": "decimals", "value": 4}]}, {"matcher": {"id": "byName", "options": "budget"}, "properties": [{"id": "unit", "value": "currencyEUR"}, {"id": "decimals", "value": 2}]}, {"matcher": {"id": "byName", "options": "percent used"}, "properties": [{"id": "unit", "value": "percent"}]}, {"matcher": {"id": "byName", "options": "name"}, "properties": [{"id": "custom.width", "value": 260}]}]}},
-    {"id": 12, "type": "table", "title": "Free accounts at 80% of budget or more, now", "description": "Free accounts that have used 80% or more of their AI budget this period, as of now. Not affected by the time picker.", "datasource": {"type": "postgres", "uid": "${ds}"}, "gridPos": {"h": 7, "w": 24, "x": 0, "y": 51}, "targets": [{"refId": "A", "datasource": {"type": "postgres", "uid": "${ds}"}, "rawSql": "select name, left(billing_account_id::text, 8) as id, percent_used as \"percent used\", trunc(period_spend_micro_eur / 1000000.0, 4) as \"spent this period\", budget_micro_eur / 1000000.0 as budget, custom_budget as \"custom budget\", override_until as \"override ends\"\nfrom obs.ai_accounts where ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})) and percent_used >= 80 and not deleted and not unlimited order by percent_used desc, name", "format": "table", "rawQuery": true, "editorMode": "code"}], "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}}, "fieldConfig": {"defaults": {"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "filterable": true}}, "overrides": [{"matcher": {"id": "byName", "options": "percent used"}, "properties": [{"id": "unit", "value": "percent"}]}, {"matcher": {"id": "byName", "options": "spent this period"}, "properties": [{"id": "unit", "value": "currencyEUR"}, {"id": "decimals", "value": 4}]}, {"matcher": {"id": "byName", "options": "budget"}, "properties": [{"id": "unit", "value": "currencyEUR"}, {"id": "decimals", "value": 2}]}]}},
-    {"id": 13, "type": "row", "title": "Features", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 58}},
-    {"id": 14, "type": "table", "title": "By feature", "description": "Cost by feature in the selected time. Follows the Account dropdown. Share is the part of the cost shown here.", "datasource": {"type": "postgres", "uid": "${ds}"}, "gridPos": {"h": 10, "w": 24, "x": 0, "y": 59}, "targets": [{"refId": "A", "datasource": {"type": "postgres", "uid": "${ds}"}, "rawSql": "with o as (select operation, sum(calls) as calls, sum(cost_micro_eur) as cost from obs.ai_spend_base where $__timeFilter(day) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})) group by 1)\nselect f.group_label as \"group\", f.feature, sum(o.calls) as calls, trunc(sum(o.cost) / 1000000.0, 4) as cost, sum(o.cost) / 1000000.0 / nullif(sum(o.calls), 0) as \"cost per call\", sum(o.cost) / nullif(sum(sum(o.cost)) over (), 0) as share\nfrom o cross join lateral obs.ai_feature(o.operation) f group by 1, 2 order by 4 desc, 1, 2", "format": "table", "rawQuery": true, "editorMode": "code"}], "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}}, "fieldConfig": {"defaults": {"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "filterable": false}}, "overrides": [{"matcher": {"id": "byName", "options": "cost"}, "properties": [{"id": "unit", "value": "currencyEUR"}, {"id": "decimals", "value": 4}]}, {"matcher": {"id": "byName", "options": "cost per call"}, "properties": [{"id": "unit", "value": "currencyEUR"}, {"id": "decimals", "value": 4}]}, {"matcher": {"id": "byName", "options": "share"}, "properties": [{"id": "unit", "value": "percentunit"}, {"id": "decimals", "value": 1}]}]}},
-    {"id": 15, "type": "table", "title": "By operation", "description": "Cost by operation, the way the staff AI costs panel lists them, with the feature each one belongs to. Follows the Account dropdown.", "datasource": {"type": "postgres", "uid": "${ds}"}, "gridPos": {"h": 10, "w": 24, "x": 0, "y": 69}, "targets": [{"refId": "A", "datasource": {"type": "postgres", "uid": "${ds}"}, "rawSql": "with o as (select operation, sum(calls) as calls, sum(cost_micro_eur) as cost from obs.ai_spend_base where $__timeFilter(day) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})) group by 1)\nselect f.group_label as \"group\", f.feature, o.operation, o.calls, trunc(o.cost / 1000000.0, 4) as cost\nfrom o cross join lateral obs.ai_feature(o.operation) f order by 5 desc, 3", "format": "table", "rawQuery": true, "editorMode": "code"}], "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}}, "fieldConfig": {"defaults": {"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "filterable": false}}, "overrides": [{"matcher": {"id": "byName", "options": "cost"}, "properties": [{"id": "unit", "value": "currencyEUR"}, {"id": "decimals", "value": 4}]}, {"matcher": {"id": "byName", "options": "operation"}, "properties": [{"id": "custom.width", "value": 340}]}]}},
-    {"id": 16, "type": "table", "title": "By model and provider", "description": "Cost, calls and tokens by model and provider. Follows the Account dropdown.", "datasource": {"type": "postgres", "uid": "${ds}"}, "gridPos": {"h": 8, "w": 24, "x": 0, "y": 79}, "targets": [{"refId": "A", "datasource": {"type": "postgres", "uid": "${ds}"}, "rawSql": "select model, provider, sum(calls) as calls, sum(input_tokens) as \"input tokens\", sum(output_tokens) as \"output tokens\", trunc(sum(cost_micro_eur) / 1000000.0, 4) as cost\nfrom obs.ai_spend_base where $__timeFilter(day) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})) group by 1, 2 order by 6 desc, 1", "format": "table", "rawQuery": true, "editorMode": "code"}], "options": {"showHeader": true, "cellHeight": "sm", "footer": {"show": false}}, "fieldConfig": {"defaults": {"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "filterable": false}}, "overrides": [{"matcher": {"id": "byName", "options": "cost"}, "properties": [{"id": "unit", "value": "currencyEUR"}, {"id": "decimals", "value": 4}]}, {"matcher": {"id": "byName", "options": "provider"}, "properties": [{"id": "mappings", "value": [{"type": "value", "options": {"vertex": {"text": "Google Vertex", "index": 0}, "openai-compatible": {"text": "Scaleway", "index": 1}, "fake": {"text": "Test", "index": 2}, "unknown": {"text": "Unknown", "index": 3}}}]}]}]}},
-    {"id": 17, "type": "row", "title": "Trends", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 87}},
-    {"id": 18, "type": "timeseries", "title": "Spend per day by feature group", "description": "Cost per UTC day, split by feature group.", "datasource": {"type": "postgres", "uid": "${ds}"}, "gridPos": {"h": 8, "w": 12, "x": 0, "y": 88}, "targets": [{"refId": "A", "datasource": {"type": "postgres", "uid": "${ds}"}, "rawSql": "with o as (select day, operation, sum(cost_micro_eur) as cost from obs.ai_spend_base where $__timeFilter(day) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})) group by 1, 2)\nselect (o.day::timestamp at time zone 'UTC') as time, f.group_label as metric, sum(o.cost) / 1000000.0 as value\nfrom o cross join lateral obs.ai_feature(o.operation) f group by 1, 2 order by 1", "format": "time_series", "rawQuery": true, "editorMode": "code"}], "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true, "calcs": []}, "tooltip": {"mode": "multi", "sort": "desc"}}, "fieldConfig": {"defaults": {"unit": "currencyEUR", "min": 0, "color": {"mode": "palette-classic"}, "custom": {"drawStyle": "bars", "lineWidth": 1, "fillOpacity": 60, "pointSize": 4, "showPoints": "never", "spanNulls": false, "stacking": {"mode": "normal", "group": "A"}, "axisPlacement": "auto"}}, "overrides": []}},
-    {"id": 19, "type": "timeseries", "title": "Spend per day by model", "description": "Cost per UTC day, split by model.", "datasource": {"type": "postgres", "uid": "${ds}"}, "gridPos": {"h": 8, "w": 12, "x": 12, "y": 88}, "targets": [{"refId": "A", "datasource": {"type": "postgres", "uid": "${ds}"}, "rawSql": "select (day::timestamp at time zone 'UTC') as time, model as metric, sum(cost_micro_eur / 1000000.0) as value from obs.ai_spend_base where $__timeFilter(day) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})) group by 1, 2 order by 1", "format": "time_series", "rawQuery": true, "editorMode": "code"}], "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true, "calcs": []}, "tooltip": {"mode": "multi", "sort": "desc"}}, "fieldConfig": {"defaults": {"unit": "currencyEUR", "min": 0, "color": {"mode": "palette-classic"}, "custom": {"drawStyle": "bars", "lineWidth": 1, "fillOpacity": 60, "pointSize": 4, "showPoints": "never", "spanNulls": false, "stacking": {"mode": "normal", "group": "A"}, "axisPlacement": "auto"}}, "overrides": []}},
-    {"id": 20, "type": "timeseries", "title": "Unattributed and internal spend per day", "description": "Cost per UTC day with no account to charge: unattributed, and internal (staff demo builds, voice input outside a project). Shows only when Account is All.", "datasource": {"type": "postgres", "uid": "${ds}"}, "gridPos": {"h": 7, "w": 24, "x": 0, "y": 96}, "targets": [{"refId": "A", "datasource": {"type": "postgres", "uid": "${ds}"}, "rawSql": "select (day::timestamp at time zone 'UTC') as time, payer as metric, sum(cost_micro_eur / 1000000.0) as value from obs.ai_spend_base where $__timeFilter(day) and payer in ('unattributed', 'internal') and '__all' IN (${account:sqlstring}) group by 1, 2 order by 1", "format": "time_series", "rawQuery": true, "editorMode": "code"}], "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true, "calcs": []}, "tooltip": {"mode": "multi", "sort": "desc"}}, "fieldConfig": {"defaults": {"unit": "currencyEUR", "min": 0, "color": {"mode": "palette-classic"}, "custom": {"drawStyle": "bars", "lineWidth": 1, "fillOpacity": 60, "pointSize": 4, "showPoints": "never", "spanNulls": false, "stacking": {"mode": "normal", "group": "A"}, "axisPlacement": "auto"}}, "overrides": []}},
-    {"id": 21, "type": "row", "title": "Health", "collapsed": false, "gridPos": {"h": 1, "w": 24, "x": 0, "y": 103}},
-    {"id": 23, "type": "stat", "title": "Calls without a price, last 7 days", "description": "Calls in the last 7 UTC days whose model had no price, so their cost is missing. Counted from the per-call records, which the app keeps for 90 days; the 7 days are this panel's own window. Shows only when Account is All.", "datasource": {"type": "postgres", "uid": "${ds}"}, "gridPos": {"h": 4, "w": 12, "x": 0, "y": 104}, "targets": [{"refId": "A", "datasource": {"type": "postgres", "uid": "${ds}"}, "rawSql": "select case when '__all' IN (${account:sqlstring}) then coalesce(sum(price_missing_calls), 0) end as value from obs.ai_call_quality where day > (now() at time zone 'UTC')::date - 7", "format": "table", "rawQuery": true, "editorMode": "code"}], "options": {"reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}, "orientation": "auto", "textMode": "value", "colorMode": "value", "graphMode": "none", "justifyMode": "auto", "text": {"titleSize": 14, "valueSize": 26}}, "fieldConfig": {"defaults": {"unit": "short", "decimals": 0, "noValue": "All accounts only", "color": {"mode": "fixed", "fixedColor": "text"}, "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]}}, "overrides": []}},
-    {"id": 24, "type": "stat", "title": "Calls with estimated usage, last 7 days", "description": "Share of calls in the last 7 UTC days whose token counts were estimated because the provider reported none. Counted from the per-call records, which the app keeps for 90 days; the 7 days are this panel's own window. Shows only when Account is All.", "datasource": {"type": "postgres", "uid": "${ds}"}, "gridPos": {"h": 4, "w": 12, "x": 12, "y": 104}, "targets": [{"refId": "A", "datasource": {"type": "postgres", "uid": "${ds}"}, "rawSql": "select case when '__all' IN (${account:sqlstring}) then coalesce(sum(usage_estimated_calls)::numeric / nullif(sum(calls), 0), 0) end as value from obs.ai_call_quality where day > (now() at time zone 'UTC')::date - 7", "format": "table", "rawQuery": true, "editorMode": "code"}], "options": {"reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}, "orientation": "auto", "textMode": "value", "colorMode": "value", "graphMode": "none", "justifyMode": "auto", "text": {"titleSize": 14, "valueSize": 26}}, "fieldConfig": {"defaults": {"unit": "percentunit", "decimals": 1, "noValue": "All accounts only", "color": {"mode": "fixed", "fixedColor": "text"}, "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]}}, "overrides": []}}
+    {
+      "id": 1,
+      "type": "text",
+      "title": "How to read this dashboard",
+      "gridPos": {
+        "h": 4,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Days are UTC. Cost shows four decimals, cut off and never rounded up, the same as the staff AI costs panel; budgets show two. Cost panels follow the time picker (this month so far by default); cost is rounded to the day, so a range always covers whole days. The budget, percent used and override columns and the list of free accounts near their budget show where each account stands right now and do not follow the time picker. The staff AI costs panel can switch between this month and last month; on its Last month view it shows last month's budgets, so compare only the cost columns for a past month. Pick one or more accounts in the Account dropdown and every panel shows just those accounts. Unattributed, internal and deleted-account spend, the gaps and the health checks have no account behind them, so they show only under All."
+      }
+    },
+    {
+      "id": 2,
+      "type": "row",
+      "title": "Totals",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 4
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Total spend",
+      "description": "All AI cost in the selected time: accounts, internal and unattributed. Same as the total of the staff AI costs panel for the same month.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "${ds}"
+          },
+          "rawSql": "select trunc(coalesce(sum(cost_micro_eur), 0) / 1000000.0, 4) as value from obs.ai_spend_base where $__timeFilter(day) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring}))",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 26
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "decimals": 4,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Charged to accounts",
+      "description": "Cost charged to a customer account (payer is account), including accounts deleted since. Sample projects count too: their cost comes out of the account's budget like any other project.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "${ds}"
+          },
+          "rawSql": "select trunc(coalesce(sum(cost_micro_eur), 0) / 1000000.0, 4) as value from obs.ai_spend_base where $__timeFilter(day) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})) and payer = 'account'",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 26
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "decimals": 4,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Unattributed",
+      "description": "Cost with no account to charge it to. Same as Unattributed in the staff panel. Green at zero, red above: in a healthy system it is zero, and the Gaps row says which feature made the calls. Shows only when Account is All.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "${ds}"
+          },
+          "rawSql": "select case when '__all' IN (${account:sqlstring}) then case when sum(cost_micro_eur) between 1 and 99 then 0.0001 else trunc(coalesce(sum(cost_micro_eur), 0) / 1000000.0, 4) end end as value from obs.ai_spend_base where $__timeFilter(day) and payer = 'unattributed'",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 26
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "decimals": 4,
+          "noValue": "All accounts only",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 5e-07
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Internal",
+      "description": "Staff demo builds and voice input outside a project: recorded and paid by us, never charged to an account. Same as Internal in the staff panel. Shows only when Account is All.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "${ds}"
+          },
+          "rawSql": "select case when '__all' IN (${account:sqlstring}) then trunc(coalesce(sum(cost_micro_eur), 0) / 1000000.0, 4) end as value from obs.ai_spend_base where $__timeFilter(day) and payer = 'internal'",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 26
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "decimals": 4,
+          "noValue": "All accounts only",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Deleted accounts",
+      "description": "Cost on accounts that no longer exist at all (the account row was removed). Soft-deleted accounts still exist and show in the Accounts table as deleted. Same as Deleted accounts in the staff panel. Shows only when Account is All.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "${ds}"
+          },
+          "rawSql": "select case when '__all' IN (${account:sqlstring}) then trunc(coalesce(sum(cost_micro_eur), 0) / 1000000.0, 4) end as value from obs.ai_spend_base where $__timeFilter(day) and billing_account_id is not null and billing_account_id not in (select billing_account_id from obs.ai_accounts)",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 26
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "decimals": 4,
+          "noValue": "All accounts only",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "type": "bargauge",
+      "title": "Spend by provider",
+      "description": "Cost in the selected time by the provider that served the model. Unknown means the model is priced by more than one provider.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "${ds}"
+          },
+          "rawSql": "select provider, trunc(sum(cost_micro_eur) / 1000000.0, 4) as cost from obs.ai_spend_base where $__timeFilter(day) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})) group by 1 order by 2 desc",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": true,
+          "calcs": [],
+          "fields": "/^cost$/"
+        },
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "valueMode": "color",
+        "showUnfilled": true,
+        "namePlacement": "auto",
+        "minVizWidth": 8,
+        "minVizHeight": 16,
+        "text": {}
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "decimals": 4,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "provider"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "vertex": {
+                        "text": "Google Vertex",
+                        "index": 0
+                      },
+                      "openai-compatible": {
+                        "text": "Scaleway",
+                        "index": 1
+                      },
+                      "fake": {
+                        "text": "Test",
+                        "index": 2
+                      },
+                      "unknown": {
+                        "text": "Unknown",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "This period against the previous",
+      "description": "Cost over the complete UTC days of the selected time (today is left out until it is over) against the same number of complete days just before, and the change in percent. Shows n/a when there is no complete day yet, or when the previous period had no cost.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "${ds}"
+          },
+          "rawSql": "with r as (select $__timeFrom()::timestamptz as f, $__timeTo()::timestamptz as t),\nw as (select cf, ct, ct - cf + 1 as n from (select (((f at time zone 'UTC') - interval '1 microsecond')::date + 1) as cf, (least((t at time zone 'UTC')::date, (now() at time zone 'UTC')::date) - 1) as ct from r) x),\ns as (select sum(cost_micro_eur / 1000000.0) filter (where day between (select cf from w) and (select ct from w)) as cur, sum(cost_micro_eur / 1000000.0) filter (where day between (select cf - n from w) and (select cf - 1 from w)) as prev from obs.ai_spend_base where day >= (select cf - n from w) and day <= (select ct from w) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})))\nselect case when n < 1 then null else trunc(coalesce(cur, 0), 4) end as \"This period\", case when n < 1 then null else trunc(coalesce(prev, 0), 4) end as \"Previous period of equal length\", case when n < 1 or coalesce(prev, 0) = 0 then null else round(100 * (cur - prev) / prev, 1) end as \"Change\" from w cross join s",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 26
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "decimals": 4,
+          "noValue": "n/a",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "This period"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Previous period of equal length"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Change"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 25,
+      "type": "row",
+      "title": "Gaps: these should be empty",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      }
+    },
+    {
+      "id": 26,
+      "type": "table",
+      "title": "Unattributed spend by feature",
+      "description": "Cost that no account and no internal payer was found for, in the selected time. Each line says which feature made the calls, so the code path that lost the account can be found. Calls that cost nothing, such as those from before metering began, are left out. Shows only when Account is All.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 17
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "${ds}"
+          },
+          "rawSql": "with o as (select operation, model, sum(calls) as calls, sum(cost_micro_eur) as cost from obs.ai_spend_base where $__timeFilter(day) and payer = 'unattributed' and cost_micro_eur > 0 and '__all' IN (${account:sqlstring}) group by 1, 2)\nselect f.group_label as \"group\", f.feature, o.operation, o.model, o.calls, trunc(o.cost / 1000000.0, 4) as cost\nfrom o cross join lateral obs.ai_feature(o.operation) f order by 6 desc, 3, 4",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cost"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "operation"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 340
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 27,
+      "type": "table",
+      "title": "Calls with no operation or no payer, last 30 days",
+      "description": "Calls of the last 30 days recorded without an operation or without a payer (unattributed), newest first. For calls without an operation the service (api or worker), the model group and the kind of call identify the code path. Calls that cost nothing, such as those from before metering began, are left out. Does not follow the time picker. Shows only when Account is All.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 25
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "${ds}"
+          },
+          "rawSql": "select to_char(day, 'YYYY-MM-DD') as day, payer, service, case when operation = '' then 'none' else operation end as operation, model_group as \"model group\", kind, model, calls, trunc(cost_micro_eur / 1000000.0, 4) as cost\nfrom obs.ai_call_gaps where cost_micro_eur > 0 and '__all' IN (${account:sqlstring}) order by 1 desc, cost_micro_eur desc, 3, 4",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cost"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "operation"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 300
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 22,
+      "type": "table",
+      "title": "Operations without a name",
+      "description": "Operations the feature rules do not recognise, so they sit in the group Other. A new operation here means a name is missing. An empty operation shows as Unlabelled.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 33
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "${ds}"
+          },
+          "rawSql": "with o as (select operation, sum(calls) as calls, sum(cost_micro_eur) as cost from obs.ai_spend_base where $__timeFilter(day) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})) group by 1)\nselect f.feature as operation, sum(o.calls) as calls, trunc(sum(o.cost) / 1000000.0, 4) as cost\nfrom o cross join lateral obs.ai_feature(o.operation) f where f.feature_group = 'other' group by 1 order by 3 desc, 1",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cost"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "operation"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 340
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "Accounts",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 40
+      }
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Accounts",
+      "description": "Accounts with cost in the selected time, biggest first. Cost follows the time picker; budget, percent used and override end are as of now.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 41
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "${ds}"
+          },
+          "rawSql": "select a.name, left(a.billing_account_id::text, 8) as id, a.tier, a.account_scope as scope, trunc(s.cost, 4) as \"cost in range\", a.budget_micro_eur / 1000000.0 as budget, a.percent_used as \"percent used\", a.unlimited, a.override_until as \"override ends\", a.deleted\nfrom obs.ai_accounts a join (select billing_account_id, sum(cost_micro_eur / 1000000.0) as cost from obs.ai_spend_base where $__timeFilter(day) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})) group by 1) s on s.billing_account_id = a.billing_account_id\norder by s.cost desc, a.billing_account_id",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cost in range"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "budget"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "percent used"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "name"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 260
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Free accounts at 80% of budget or more, now",
+      "description": "Free accounts that have used 80% or more of their AI budget this period, as of now. Not affected by the time picker.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 51
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "${ds}"
+          },
+          "rawSql": "select name, left(billing_account_id::text, 8) as id, percent_used as \"percent used\", trunc(period_spend_micro_eur / 1000000.0, 4) as \"spent this period\", budget_micro_eur / 1000000.0 as budget, custom_budget as \"custom budget\", override_until as \"override ends\"\nfrom obs.ai_accounts where ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})) and percent_used >= 80 and not deleted and not unlimited order by percent_used desc, name",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "percent used"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "spent this period"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "budget"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 28,
+      "type": "table",
+      "title": "By account, provider and model (today, 7d, MTD)",
+      "description": "AI spend grouped by (organisation/account, provider, model) for today (UTC), trailing 7 days and current month to date (UTC). Respects the Account filter; does not follow the time picker.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 58
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "provider"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "vertex": {
+                        "text": "Google Vertex",
+                        "index": 0
+                      },
+                      "openai-compatible": {
+                        "text": "Scaleway",
+                        "index": 1
+                      },
+                      "fake": {
+                        "text": "Test",
+                        "index": 2
+                      },
+                      "unknown": {
+                        "text": "Unknown",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "today"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "7d"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MTD"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "account"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 240
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "model"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 240
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with bounds as (\n  select (now() at time zone 'UTC')::date as today_utc,\n    ((now() at time zone 'UTC')::date - 6) as d7_start,\n    date_trunc('month', now() at time zone 'UTC')::date as mtd_start\n), agg as (\n  select s.billing_account_id, s.provider, s.model,\n    sum(case when s.day = b.today_utc then s.cost_micro_eur else 0 end) as today_micro_eur,\n    sum(case when s.day >= b.d7_start then s.cost_micro_eur else 0 end) as d7_micro_eur,\n    sum(case when s.day >= b.mtd_start then s.cost_micro_eur else 0 end) as mtd_micro_eur,\n    sum(case when s.day >= b.mtd_start then s.calls else 0 end) as mtd_calls\n  from obs.ai_spend_base s cross join bounds b\n  where s.day >= least(b.d7_start, b.mtd_start)\n    and s.payer = 'account'\n    and ('__all' IN (${account:sqlstring}) OR s.billing_account_id::text IN (${account:sqlstring}))\n  group by 1, 2, 3\n)\nselect coalesce(a.name, left(agg.billing_account_id::text, 8)) as account,\n  left(agg.billing_account_id::text, 8) as id,\n  coalesce(a.tier, 'unknown') as tier,\n  agg.provider, agg.model,\n  trunc(agg.today_micro_eur / 1000000.0, 4) as \"today\",\n  trunc(agg.d7_micro_eur / 1000000.0, 4) as \"7d\",\n  trunc(agg.mtd_micro_eur / 1000000.0, 4) as \"MTD\",\n  agg.mtd_calls as \"MTD calls\"\nfrom agg left join obs.ai_accounts a on a.billing_account_id = agg.billing_account_id\nwhere agg.d7_micro_eur > 0 or agg.mtd_micro_eur > 0\norder by agg.mtd_micro_eur desc, agg.d7_micro_eur desc, account, agg.provider, agg.model"
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "type": "table",
+      "title": "Account MTD spend vs 50% monthly plan alert threshold (alerts only)",
+      "description": "Compares each active account's UTC month-to-date AI spend against 50% of its monthly plan reference (budget_micro_eur where set; \u20ac100/mo fallback reference, i.e. \u20ac50 alert threshold, when plan price is not populated). Informational and alert-only \u2014 never blocks paying customers.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 67
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MTD spend"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "50% alert threshold"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "% of monthly plan"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 35
+                    },
+                    {
+                      "color": "red",
+                      "value": 50
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "account"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 240
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with bounds as (\n  select date_trunc('month', now() at time zone 'UTC')::date as mtd_start\n), mtd as (\n  select s.billing_account_id, sum(s.cost_micro_eur) as mtd_micro_eur\n  from obs.ai_spend_base s cross join bounds b\n  where s.day >= b.mtd_start and s.payer = 'account'\n    and ('__all' IN (${account:sqlstring}) OR s.billing_account_id::text IN (${account:sqlstring}))\n  group by 1\n), eval as (\n  select coalesce(a.name, left(m.billing_account_id::text, 8)) as account,\n    left(m.billing_account_id::text, 8) as id,\n    coalesce(a.tier, 'unknown') as tier,\n    m.mtd_micro_eur / 1000000.0 as mtd_eur,\n    case when a.budget_micro_eur is not null and a.budget_micro_eur > 0\n      then a.budget_micro_eur / 1000000.0 else 100.0 end as plan_ref_eur,\n    case when a.budget_micro_eur is not null and a.budget_micro_eur > 0\n      then 'budget' else 'fallback (\u20ac100/mo)' end as threshold_source\n  from mtd m left join obs.ai_accounts a on a.billing_account_id = m.billing_account_id\n  where coalesce(a.deleted, false) = false and m.mtd_micro_eur > 0\n)\nselect account, id, tier,\n  trunc(mtd_eur, 4) as \"MTD spend\",\n  round((plan_ref_eur * 0.5)::numeric, 2) as \"50% alert threshold\",\n  round((mtd_eur / nullif(plan_ref_eur, 0) * 100.0)::numeric, 1) as \"% of monthly plan\",\n  threshold_source as \"reference source\",\n  case when mtd_eur >= plan_ref_eur * 0.5 then 'Alert (>=50%)' else 'OK' end as status\nfrom eval\norder by (mtd_eur / nullif(plan_ref_eur, 0)) desc, mtd_eur desc, account"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "row",
+      "title": "Features",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 76
+      }
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "By feature",
+      "description": "Cost by feature in the selected time. Follows the Account dropdown. Share is the part of the cost shown here.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 77
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "${ds}"
+          },
+          "rawSql": "with o as (select operation, sum(calls) as calls, sum(cost_micro_eur) as cost from obs.ai_spend_base where $__timeFilter(day) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})) group by 1)\nselect f.group_label as \"group\", f.feature, sum(o.calls) as calls, trunc(sum(o.cost) / 1000000.0, 4) as cost, sum(o.cost) / 1000000.0 / nullif(sum(o.calls), 0) as \"cost per call\", sum(o.cost) / nullif(sum(sum(o.cost)) over (), 0) as share\nfrom o cross join lateral obs.ai_feature(o.operation) f group by 1, 2 order by 4 desc, 1, 2",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cost"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cost per call"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 15,
+      "type": "table",
+      "title": "By operation",
+      "description": "Cost by operation, the way the staff AI costs panel lists them, with the feature each one belongs to. Follows the Account dropdown.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 87
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "${ds}"
+          },
+          "rawSql": "with o as (select operation, sum(calls) as calls, sum(cost_micro_eur) as cost from obs.ai_spend_base where $__timeFilter(day) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})) group by 1)\nselect f.group_label as \"group\", f.feature, o.operation, o.calls, trunc(o.cost / 1000000.0, 4) as cost\nfrom o cross join lateral obs.ai_feature(o.operation) f order by 5 desc, 3",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cost"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "operation"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 340
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 16,
+      "type": "table",
+      "title": "By model and provider",
+      "description": "Cost, calls and tokens by model and provider. Follows the Account dropdown.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 97
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "${ds}"
+          },
+          "rawSql": "select model, provider, sum(calls) as calls, sum(input_tokens) as \"input tokens\", sum(output_tokens) as \"output tokens\", trunc(sum(cost_micro_eur) / 1000000.0, 4) as cost\nfrom obs.ai_spend_base where $__timeFilter(day) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})) group by 1, 2 order by 6 desc, 1",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cost"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "provider"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "vertex": {
+                        "text": "Google Vertex",
+                        "index": 0
+                      },
+                      "openai-compatible": {
+                        "text": "Scaleway",
+                        "index": 1
+                      },
+                      "fake": {
+                        "text": "Test",
+                        "index": 2
+                      },
+                      "unknown": {
+                        "text": "Unknown",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 30,
+      "type": "table",
+      "title": "By operation (job type), provider and model (today, 7d, MTD)",
+      "description": "AI spend grouped by (job_type/operation, provider, model) for today (UTC), trailing 7 days and current month to date (UTC). Respects the Account filter; does not follow the time picker.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 105
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "provider"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "vertex": {
+                        "text": "Google Vertex",
+                        "index": 0
+                      },
+                      "openai-compatible": {
+                        "text": "Scaleway",
+                        "index": 1
+                      },
+                      "fake": {
+                        "text": "Test",
+                        "index": 2
+                      },
+                      "unknown": {
+                        "text": "Unknown",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "today"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "7d"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MTD"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "job type / operation"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 300
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "model"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 240
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "with bounds as (\n  select (now() at time zone 'UTC')::date as today_utc,\n    ((now() at time zone 'UTC')::date - 6) as d7_start,\n    date_trunc('month', now() at time zone 'UTC')::date as mtd_start\n), agg as (\n  select s.operation, s.provider, s.model,\n    sum(case when s.day = b.today_utc then s.cost_micro_eur else 0 end) as today_micro_eur,\n    sum(case when s.day >= b.d7_start then s.cost_micro_eur else 0 end) as d7_micro_eur,\n    sum(case when s.day >= b.mtd_start then s.cost_micro_eur else 0 end) as mtd_micro_eur,\n    sum(case when s.day >= b.mtd_start then s.calls else 0 end) as mtd_calls\n  from obs.ai_spend_base s cross join bounds b\n  where s.day >= least(b.d7_start, b.mtd_start)\n    and ('__all' IN (${account:sqlstring}) OR s.billing_account_id::text IN (${account:sqlstring}))\n  group by 1, 2, 3\n), ops as (\n  select distinct operation from agg\n), named as materialized (\n  select o.operation, f.group_label, f.feature\n  from ops o cross join lateral obs.ai_feature(o.operation) f\n)\nselect n.group_label as \"group\", n.feature,\n  case when agg.operation = '' then 'none' else agg.operation end as \"job type / operation\",\n  agg.provider, agg.model,\n  trunc(agg.today_micro_eur / 1000000.0, 4) as \"today\",\n  trunc(agg.d7_micro_eur / 1000000.0, 4) as \"7d\",\n  trunc(agg.mtd_micro_eur / 1000000.0, 4) as \"MTD\",\n  agg.mtd_calls as \"MTD calls\"\nfrom agg join named n on n.operation = agg.operation\nwhere agg.d7_micro_eur > 0 or agg.mtd_micro_eur > 0\norder by agg.mtd_micro_eur desc, agg.d7_micro_eur desc, 3, agg.provider, agg.model"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "row",
+      "title": "Trends",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 114
+      }
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "Spend per day by feature group",
+      "description": "Cost per UTC day, split by feature group.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 115
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "${ds}"
+          },
+          "rawSql": "with o as (select day, operation, sum(cost_micro_eur) as cost from obs.ai_spend_base where $__timeFilter(day) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})) group by 1, 2)\nselect (o.day::timestamp at time zone 'UTC') as time, f.group_label as metric, sum(o.cost) / 1000000.0 as value\nfrom o cross join lateral obs.ai_feature(o.operation) f group by 1, 2 order by 1",
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "pointSize": 4,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisPlacement": "auto"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "Spend per day by model",
+      "description": "Cost per UTC day, split by model.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 115
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "${ds}"
+          },
+          "rawSql": "select (day::timestamp at time zone 'UTC') as time, model as metric, sum(cost_micro_eur / 1000000.0) as value from obs.ai_spend_base where $__timeFilter(day) and ('__all' IN (${account:sqlstring}) OR billing_account_id::text IN (${account:sqlstring})) group by 1, 2 order by 1",
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "pointSize": 4,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisPlacement": "auto"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 20,
+      "type": "timeseries",
+      "title": "Unattributed and internal spend per day",
+      "description": "Cost per UTC day with no account to charge: unattributed, and internal (staff demo builds, voice input outside a project). Shows only when Account is All.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 123
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "${ds}"
+          },
+          "rawSql": "select (day::timestamp at time zone 'UTC') as time, payer as metric, sum(cost_micro_eur / 1000000.0) as value from obs.ai_spend_base where $__timeFilter(day) and payer in ('unattributed', 'internal') and '__all' IN (${account:sqlstring}) group by 1, 2 order by 1",
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "pointSize": 4,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisPlacement": "auto"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 21,
+      "type": "row",
+      "title": "Health",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 130
+      }
+    },
+    {
+      "id": 23,
+      "type": "stat",
+      "title": "Calls without a price, last 7 days",
+      "description": "Calls in the last 7 UTC days whose model had no price, so their cost is missing. Counted from the per-call records, which the app keeps for 90 days; the 7 days are this panel's own window. Shows only when Account is All.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 12,
+        "x": 0,
+        "y": 131
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "${ds}"
+          },
+          "rawSql": "select case when '__all' IN (${account:sqlstring}) then coalesce(sum(price_missing_calls), 0) end as value from obs.ai_call_quality where day > (now() at time zone 'UTC')::date - 7",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 26
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "All accounts only",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 24,
+      "type": "stat",
+      "title": "Calls with estimated usage, last 7 days",
+      "description": "Share of calls in the last 7 UTC days whose token counts were estimated because the provider reported none. Counted from the per-call records, which the app keeps for 90 days; the 7 days are this panel's own window. Shows only when Account is All.",
+      "datasource": {
+        "type": "postgres",
+        "uid": "${ds}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 12,
+        "x": 12,
+        "y": 131
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "${ds}"
+          },
+          "rawSql": "select case when '__all' IN (${account:sqlstring}) then coalesce(sum(usage_estimated_calls)::numeric / nullif(sum(calls), 0), 0) end as value from obs.ai_call_quality where day > (now() at time zone 'UTC')::date - 7",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 26
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 1,
+          "noValue": "All accounts only",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 31,
+      "type": "row",
+      "title": "Scaleway billing (MTD consumptions)",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 135
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 32,
+      "type": "table",
+      "title": "Scaleway billing consumptions by product (MTD)",
+      "description": "Live month-to-date consumptions from Scaleway billing/v2beta1/consumptions (requires scalewayBillingExporter.enabled=true and secret scaleway-billing-credentials). Reconcile Generative APIs spend here against the Scaleway provider total above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 136
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": true,
+          "reducer": [
+            "sum"
+          ],
+          "fields": [
+            "Value"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "MTD spend"
+              },
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sort_desc(sum by (category_name, product_name, billing_period) (scaleway_billing_consumption_eur))",
+          "instant": true,
+          "format": "table"
+        }
+      ]
+    }
   ]
 }
