@@ -1,0 +1,11 @@
+{{- if (.Values.scalewayBillingExporter).enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: scaleway-billing-exporter-script
+  namespace: monitoring
+data:
+  # Kept as a plain file so python3 -m py_compile checks it directly and braces need no escaping.
+  exporter.py: |
+{{ .Files.Get "scripts/scaleway-billing-exporter.py" | indent 4 }}
+{{- end }}

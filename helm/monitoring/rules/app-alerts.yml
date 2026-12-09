@@ -285,6 +285,59 @@ groups:
         annotations:
           summary: "{{ $labels.pod }} uses more CPU than it asked for"
 
+  - name: ai-cost
+    rules:
+      # Alerts only — never blocks paying customers. Fires when an account's UTC month-to-date
+      # AI spend reaches 50% of its monthly plan/budget reference (obs.ai_accounts.budget_micro_eur
+      # where set, else aiCostExporter.fallbackMonthlyPlanEur).
+      - alert: AccountAISpendOverHalfPlan
+        expr: |
+          (
+            max by (account_id, account_name, tier) (dembrane_ai_account_spend_mtd_eur)
+            /
+            max by (account_id, account_name, tier) (dembrane_ai_account_monthly_plan_eur > 0)
+          ) >= 0.5
+        for: 15m
+        labels:
+          severity: notice
+          component: ai-cost
+        annotations:
+          title: 'Account {{ $labels.account_name }} crossed 50% of monthly AI spend threshold'
+          summary: '{{ $labels.account_name }} ({{ $labels.tier }}) is at {{ $value | humanizePercentage }} of its monthly plan reference (€{{ with query (printf "max(dembrane_ai_account_spend_mtd_eur{account_id=%q})" $labels.account_id) }}{{ . | first | value | printf "%.2f" }}{{ end }} MTD).'
+          impact: 'Alert only: the customer is not blocked. Margin on this account is tightening and may exceed its monthly plan value if usage continues.'
+          action: 'Open the AI cost dashboard filtered to this account, check spend by provider, model and operation, and review the account plan if needed.'
+          link: 'https://grafana.dembrane.com/d/v3-ai-cost'
+
+      # Alerts only — catches abnormal single-day spend spikes: either >=3x the trailing 7-day
+      # daily average with a €5/day noise floor, or >=€25 in a single day for a previously quiet account.
+      - alert: AccountAIDailySpendSpike
+        expr: |
+          (
+            max by (account_id, account_name, tier) (dembrane_ai_account_spend_today_eur) >= 5
+            and
+            (
+              max by (account_id, account_name, tier) (dembrane_ai_account_spend_today_eur)
+              /
+              (max by (account_id, account_name, tier) (dembrane_ai_account_spend_7d_avg_daily_eur) > 0)
+            ) >= 3
+          )
+          or
+          (
+            max by (account_id, account_name, tier) (dembrane_ai_account_spend_today_eur) >= 25
+            and
+            (max by (account_id, account_name, tier) (dembrane_ai_account_spend_7d_avg_daily_eur) == 0)
+          )
+        for: 15m
+        labels:
+          severity: notice
+          component: ai-cost
+        annotations:
+          title: 'Daily AI spend spike for {{ $labels.account_name }}'
+          summary: '{{ $labels.account_name }} ({{ $labels.tier }}) has spent €{{ $value | printf "%.2f" }} today (UTC), well above its 7-day daily average.'
+          impact: 'Alert only: the customer is not blocked. A sharp single-day jump can point to a retry loop, a large batch upload or a costly model fallback.'
+          action: 'Open the AI cost dashboard filtered to this account and check today''s spend by provider, model and operation.'
+          link: 'https://grafana.dembrane.com/d/v3-ai-cost'
+
   - name: pipeline
     rules:
       # Always fires, to show that rules are evaluated and Alertmanager receives them.

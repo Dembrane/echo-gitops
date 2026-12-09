@@ -126,3 +126,30 @@ google:
   loggingPlugin:
     id: googlecloud-logging-datasource
     version: "1.6.3"
+
+# Read-only SQL exporter on obs.ai_spend_base and obs.ai_accounts (uses existing grafana-obs-db
+# secret). Exposes per-account MTD and daily AI spend gauges so Prometheus can fire Slack alerts
+# when an account crosses 50% of its monthly plan reference or spikes abnormally. Alerts only —
+# never blocks customers.
+aiCostExporter:
+  enabled: false
+  minInterval: "5m"
+  sslmode: "require"
+  # Fallback 100% monthly plan reference (EUR) when obs.ai_accounts.budget_micro_eur is null
+  # (paid accounts without a populated plan price yet): 50% alert fires at half of this value.
+  fallbackMonthlyPlanEur: 100.0
+  resources:
+    requests:
+      cpu: "15m"
+      memory: "32Mi"
+    limits:
+      cpu: "100m"
+      memory: "128Mi"
+
+# Optional Prometheus exporter for Scaleway billing/v2beta1/consumptions (MTD spend by product).
+# Enable once the sealed secret scaleway-billing-credentials (SCW_SECRET_KEY, SCW_ORGANIZATION_ID)
+# is applied in the monitoring namespace.
+scalewayBillingExporter:
+  enabled: false
+  refreshSeconds: 900
+  secretName: scaleway-billing-credentials
