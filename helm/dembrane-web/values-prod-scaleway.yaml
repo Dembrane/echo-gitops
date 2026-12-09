@@ -58,6 +58,10 @@ env:
   # Models: Scaleway Generative APIs, in the EU. Same settings as the EU instance.
   LLM_PROVIDER: openai-compatible
   LLM_BASE_URL: https://api.scaleway.ai/v1
+  # Google as well, for the accounts staff switch to it; every account starts on Scaleway.
+  # Same Vertex project as the Google production, called with GCP_SA_JSON.
+  LLM_PROVIDERS: scaleway,google
+  LLM_VERTEX_PROJECT: dembrane-echo
   LLM_COMPAT_TEXT_FAST: glm-5.3
   LLM_COMPAT_MULTI_MODAL_FAST: glm-5.3
   LLM_COMPAT_MULTI_MODAL_PRO: glm-5.3
