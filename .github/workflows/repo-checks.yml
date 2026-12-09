@@ -1,0 +1,22 @@
+name: Repository checks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - prod-v3
+
+jobs:
+  terraform-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for tracked terraform plan or state files
+        run: |
+          found=$(git ls-files | grep -E '(^|/)tfplan$|\.tfplan$|\.tfstate(\.|$)' || true)
+          if [ -n "$found" ]; then
+            echo "Disallowed terraform plan or state files tracked in repository:"
+            echo "$found"
+            exit 1
+          fi

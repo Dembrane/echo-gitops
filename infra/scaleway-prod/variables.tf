@@ -80,7 +80,7 @@ variable "kubeconfig_path" {
 variable "app_key_generation" {
   type        = number
   description = "Bump to replace the app's API key."
-  default     = 1
+  default     = 2
 }
 
 # ---- copy host: temporary, for the database copy of the switch -----------------

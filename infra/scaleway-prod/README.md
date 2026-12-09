@@ -39,13 +39,13 @@ STATE_BUCKET=dembrane-prod-tfstate SCW_DEFAULT_PROJECT_ID=<project_id> ../scalew
 export SCW_ACCESS_KEY=... SCW_SECRET_KEY=...
 export AWS_ACCESS_KEY_ID=$SCW_ACCESS_KEY AWS_SECRET_ACCESS_KEY=$SCW_SECRET_KEY   # s3 backend
 export TF_VAR_project_id=<project_id>
-terraform init && terraform plan -out=tfplan
+terraform init && terraform plan -out=/tmp/dembrane-prod.tfplan
 ```
 
 Read every plan for `0 to destroy` before applying; `prevent_destroy` stops a destroy of the
 cluster, database, address and bucket, but the line is the check. The first plan shows the bucket and
 the email domain as imports, the bucket updated in place (CORS and tags), and nothing destroyed.
-Then `terraform apply tfplan`.
+Then `terraform apply /tmp/dembrane-prod.tfplan`.
 
 Credentials and the kubeconfig are written outside the repo, mode 600: `~/.config/dembrane-prod/`
 and `~/.kube/scaleway-prod.yaml`.
