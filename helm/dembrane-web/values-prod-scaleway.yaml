@@ -58,9 +58,15 @@ env:
   # Models: Scaleway Generative APIs, in the EU. Same settings as the EU instance.
   LLM_PROVIDER: openai-compatible
   LLM_BASE_URL: https://api.scaleway.ai/34130b6b-49e1-49b4-97a4-41e113c5bf89/v1
-  LLM_COMPAT_TEXT_FAST: glm-5.3
-  LLM_COMPAT_MULTI_MODAL_FAST: glm-5.3
+  # Fast tier (Popcorn, titles, tags, suggestions) on DeepSeek, which only ever gets text here;
+  # glm-5.3 behind it as fallback. Needs a release that knows DeepSeek's price and its
+  # thinking setting (v3.9.0 or later), never v3.8.2. Transcript clean-up stays on glm-5.3:
+  # the transcription profile names its own model. Smart tier (chat, reports) stays glm-5.3.
+  LLM_COMPAT_TEXT_FAST: deepseek-v4.1-flash-1017,glm-5.3
+  LLM_COMPAT_MULTI_MODAL_FAST: deepseek-v4.1-flash-1017,glm-5.3
   LLM_COMPAT_MULTI_MODAL_PRO: glm-5.3
+  # The fast model an account that chose nothing runs on; the others stay a choice.
+  LLM_SCALEWAY_FAST_MODELS: deepseek-v4.1-flash-1017,glm-5.3,qwen3.5-397b-a17b,mistral-medium-3.5-128b
   LLM_COMPAT_EMBEDDING_MODEL: qwen3-embedding-8b
   # Same vector size as the Vertex embeddings, so the schema is unchanged.
   EMBEDDING_DIMENSIONS: "768"
