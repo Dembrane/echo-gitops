@@ -86,7 +86,7 @@ data:
                 case
                   when a.budget_micro_eur is not null and a.budget_micro_eur > 0
                     then (a.budget_micro_eur / 1000000.0)::double precision
-                  else {{ (.Values.aiCostExporter).fallbackMonthlyPlanEur | default 100.0 }}::double precision
+                  else {{ (.Values.aiCostExporter).fallbackMonthlyPlanEur | default 200.0 }}::double precision
                 end as plan_eur
               from mtd m
               left join obs.ai_accounts a on a.billing_account_id = m.billing_account_id

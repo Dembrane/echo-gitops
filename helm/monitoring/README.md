@@ -198,7 +198,7 @@ amtool check-config helm/monitoring/alertmanager/alertmanager.yml
 
 Two notice-level rules in `rules/app-alerts.yml` (group `ai-cost`) post to `#alerts-prod` via Alertmanager (**alerts only, never blocking paying customers**):
 
-- **50% monthly plan threshold** (`AccountAISpendOverHalfPlan`): fires when an active account's UTC month-to-date AI spend reaches 50% of its monthly plan reference (`obs.ai_accounts.budget_micro_eur` where set, else `aiCostExporter.fallbackMonthlyPlanEur`, default `100.0` EUR -> €50 alert threshold).
+- **50% monthly plan threshold** (`AccountAISpendOverHalfPlan`): fires when an active account's UTC month-to-date AI spend reaches 50% of its monthly plan reference (`obs.ai_accounts.budget_micro_eur` where set, else `aiCostExporter.fallbackMonthlyPlanEur`, default `200.0` EUR -> €100 alert threshold).
 - **Daily spend spike** (`AccountAIDailySpendSpike`): fires when an account's today (UTC) spend is both >= 3x its trailing 7-day daily average and >= €5, or >= €25 in a single day after a quiet 7-day baseline.
 
 To tie live Scaleway `billing/v2beta1/consumptions` into the `Scaleway billing consumptions by product (MTD)` panel on `/d/v3-ai-cost`:
