@@ -1,6 +1,6 @@
-# Slice 3: Shared cluster-level add-ons (ClusterIssuers and base platform manifests).
-# Opt-in per cluster via label dembrane.com/managed-addons=true so clusters can be
-# adopted gradually without disturbing bootstrap-managed add-ons.
+# Cluster add-ons the hub keeps in place (today the ClusterIssuer), as <env>-addons in the
+# environment's Argo project. Opt-in per cluster with the label dembrane.com/managed-addons=true;
+# ingress-nginx, cert-manager and Sealed Secrets themselves come from addons/install.sh.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -19,20 +19,20 @@ spec:
             dembrane.com/managed-addons: "true"
   template:
     metadata:
-      name: 'cluster-addons-{{ .name }}'
+      name: '{{ index .metadata.labels "dembrane.com/env" }}-addons'
       namespace: argocd
       labels:
         dembrane.com/slice: cluster-addons
     spec:
-      project: cluster-addons
+      project: '{{ index .metadata.labels "dembrane.com/env" }}'
       source:
         repoURL: https://github.com/Dembrane/echo-gitops.git
-        targetRevision: '{{ index .metadata.annotations "dembrane.com/gitops-revision" | default "HEAD" }}'
+        targetRevision: '{{ if hasKey .metadata "annotations" }}{{ index .metadata.annotations "dembrane.com/gitops-revision" | default "HEAD" }}{{ else }}HEAD{{ end }}'
         path: 'infra/scaleway-{{ index .metadata.labels "dembrane.com/env" }}/addons'
         directory:
           include: clusterissuer.yaml
       destination:
-        server: '{{ .server }}'
+        name: '{{ .name }}'
         namespace: cert-manager
       syncPolicy:
         automated:

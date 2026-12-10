@@ -106,3 +106,24 @@ spec:
             duration: 10s
             factor: 2
             maxDuration: 3m
+---
+# Its Argo project, loaded with this file once the root includes it.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: monitoring
+  namespace: argocd
+spec:
+  description: Hub Grafana/Alertmanager on dembrane-ops and Prometheus/Loki spokes on workload clusters
+  sourceRepos:
+    - https://github.com/Dembrane/echo-gitops.git
+  destinations:
+    - namespace: monitoring
+      server: "*"
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding

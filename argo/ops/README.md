@@ -20,7 +20,7 @@ hub Argo CD (dembrane-ops) ──auto sync──► staging       prod: sync by 
    to the staging namespace, tagged by the full commit sha, with the staging CI key.
 2. 60-deploy-staging sets `global.imageTag` in `helm/dembrane-web/values-staging.yaml` and pushes
    that commit here (`.github/scripts/gitops-bump.sh staging`).
-3. The hub sees the commit and syncs `dembrane-web-staging` by itself: the migrate hook, the
+3. The hub sees the commit and syncs `staging-echo` by itself: the migrate hook, the
    rollout, then the smoke hook.
 4. The job waits until `https://api.staging.dembrane.com/api/health` reports the commit and a
    worker of it is running, then tells #alerts-ci and the PRs (runs of main only).
@@ -79,35 +79,42 @@ minute.
 
 | Label or annotation | Values | Used by |
 |---|---|---|
-| `dembrane.com/role` | `workload` | `platform-workloads` |
+| `dembrane.com/role` | `workload` | `platform-workloads`, which makes `<env>-echo` |
 | `dembrane.com/env` | `staging`, `prod` | app name, namespace, values file |
 | `dembrane.com/cloud` | `scaleway` | `values-<env>-<cloud>.yaml`, `secrets/<cloud>-<env>/` |
 | `dembrane.com/auto-sync` | `"true"` | automated sync (staging only) |
-| `dembrane.com/managed-addons` | `"true"` | `cluster-addons` (the ClusterIssuer) |
-| annotation `dembrane.com/gitops-revision` | a branch | tries a branch on that cluster; unset is main |
+| `dembrane.com/managed-addons` | `"true"` | `cluster-addons`, which makes `<env>-addons` (the ClusterIssuer) |
+| annotation `dembrane.com/gitops-revision` | a branch | tries a branch on that cluster; unset, or no annotations at all, is main |
 
 A spoke is registered with a `cluster` Secret in namespace `argocd` on the hub, made from a
 service account `argocd-manager` (cluster-admin) on the spoke; see
 `infra/scaleway-staging/README.md`.
 
-The hub's UI: `kubectl --kubeconfig ~/.kube/scaleway-ops.yaml -n argocd port-forward
-svc/argocd-server 8080:80`, user admin, password in `~/.config/dembrane-ops/argocd.env`.
+## The UI
+
+The hub has no public address. The operator box keeps a `kubectl port-forward` to
+`svc/argocd-server` running as the user unit `hub-argocd` and shares it on its tailnet only with
+`tailscale serve` (port 8450). Anyone on the tailnet can look without signing in (anonymous
+read-only); syncing, deleting or changing anything needs the admin login, password in
+`~/.config/dembrane-ops/argocd.env`.
+
+What is on it: the app `hub` (the app of apps, Argo project `hub`), whose tree shows each
+ApplicationSet and under it the apps it makes; and per environment an Argo project holding
+`<env>-echo` and `<env>-addons`. Each `<env>-echo` links to its dashboard, portal, API health,
+Grafana and the Scaleway console pages for its bucket and databases.
 
 ## What is left to move production under the hub
 
-1. Merge this branch and Dembrane/echo's CI change. Point the hub root at main
-   (`targetRevision: HEAD`), drop the staging cluster's `gitops-revision` annotation, delete the
-   echo variable `STAGING_GITOPS_BRANCH` and set `STAGING_DEPLOY_ON_MAIN=true`.
-2. Add `SCW_PROD_REGISTRY_KEY` (the `dembrane-prod-ci` key) as a secret of echo's `prod`
+1. Add `SCW_PROD_REGISTRY_KEY` (the `dembrane-prod-ci` key) as a secret of echo's `prod`
    environment, so only an approved release can write production's images.
-3. Bring production's values to main: `values-prod.yaml` and `values-prod-scaleway.yaml` from
+2. Bring production's values to main: `values-prod.yaml` and `values-prod-scaleway.yaml` from
    `prod-v3`, and move its two sealed secrets (app and registry pull) to
    `secrets/scaleway-prod/dembrane-web/`. They are sealed for production's own controller and
    move as they are. Set `GITOPS_PROD_BRANCH=main` in echo.
-4. Register the production cluster on the hub with `role=workload`, `env=prod`,
-   `cloud=scaleway` and no `auto-sync`. Before the hub's `dembrane-web-prod` syncs, delete the
+3. Register the production cluster on the hub with `role=workload`, `env=prod`,
+   `cloud=scaleway` and no `auto-sync`. Add an Argo project `prod` limited to that cluster. Before the hub's `prod-echo` syncs, delete the
    production cluster's own Application without cascading
    (`argocd --core app delete dembrane-web-prod --cascade=false`), so two Argo CDs never manage
    the same objects. Every production sync stays manual.
-5. Monitoring: seal its secrets for the hub and add `appset-monitoring.yaml` to the root's
+4. Monitoring: seal its secrets for the hub and add `appset-monitoring.yaml` to the root's
    `include`. Then `argocd.dembrane.com` (ingress, certificate, SSO) once DNS may change.

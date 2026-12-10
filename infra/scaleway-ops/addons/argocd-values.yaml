@@ -13,6 +13,10 @@ configs:
     controller.diff.server.side: true
   cm:
     url: https://argocd.dembrane.com
+    # Looking needs no login: the server has no public address and is reached only through the
+    # operator box's tailnet. Anonymous users get policy.default (read-only); any change needs
+    # the admin login.
+    users.anonymous.enabled: "true"
     application.resourceTrackingMethod: annotation
     timeout.reconciliation: 180s
     # Ignore status/managed fields noise; workloads declare fine-grained ignoreDifferences in Git.
