@@ -46,3 +46,20 @@ Linux box), loaded through a pod in the cluster, row counts checked table by tab
 first start every queued or pending workflow was cancelled and every published project webhook
 set to draft. No mail key and no Mollie key are in the secret, and webhooks, billing jobs, the
 offer messages and analytics are off in `values-staging.yaml`.
+
+## Getting into the database
+
+`./db.sh` needs only a Scaleway IAM key with rights on the staging project (the staging
+operator key in `~/.config/dembrane-staging/operator.env`). With it, it asks the Scaleway API for
+the cluster's kubeconfig and the database's private address, makes a login for this session
+only, connects through a pod in the cluster (the database has no public endpoint) and deletes
+the login when the session ends.
+
+- `./db.sh`: psql, read-only.
+- `./db.sh --write`: psql with a login that may change rows, not the schema.
+- `./db.sh --forward`: the database on localhost:15432 for a local psql or GUI.
+- `echo "select ..." | ./db.sh`: one query, no terminal needed.
+
+The web view (pgweb, `platform/db-browser.yaml`) is on the operator box's tailnet, linked from
+the hub's `staging` app.
+
