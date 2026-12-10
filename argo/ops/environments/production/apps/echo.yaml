@@ -6,6 +6,10 @@ kind: Application
 metadata:
   name: production-echo
   namespace: argocd
+  annotations:
+    # Compared on the hub: server-side diff needs a dry-run write on the cluster, which the
+    # hub's read-only account on production cannot do.
+    argocd.argoproj.io/compare-options: ServerSideDiff=false
 spec:
   project: production
   source:
