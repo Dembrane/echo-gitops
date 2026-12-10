@@ -1,12 +1,11 @@
-# The hub's app of apps on dembrane-ops: the Application "hub" in the Argo project "hub". Its tree
-# in the UI is every ApplicationSet and, under each, the environment apps they make.
+# The hub's app of apps on dembrane-ops: the Application "hub" in the Argo project "hub".
+# It reads argo/ops/environments/, one folder per environment holding that environment's Argo
+# project and its apps, named <env>-<app>. The hub's tree in the UI is every environment's apps.
+#
 # Apply once by hand on ~/.kube/scaleway-ops.yaml after addons/install.sh and cluster registration:
 #   kubectl --kubeconfig="$HOME/.kube/scaleway-ops.yaml" apply -f argo/ops/root.yaml
-# To try a branch of this repository on the hub before it merges, patch spec.source.targetRevision
-# to the branch and annotate the staging cluster (argo/ops/README.md).
-#
-# Points at HEAD on main (never a branch-per-environment). prune is intentionally false so
-# removing a file here never cascades into deleting live ApplicationSets or workloads.
+# Points at main. prune is false, so removing a file here never deletes a live app or project:
+# delete those by hand after the file is gone.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -19,12 +18,9 @@ spec:
   source:
     repoURL: https://github.com/Dembrane/echo-gitops.git
     targetRevision: HEAD
-    path: argo/ops/appsets
+    path: argo/ops/environments
     directory:
       recurse: true
-      # Only the slices that are ready. Monitoring and PR previews join once their secrets and
-      # clusters exist (argo/ops/README.md, "What is left").
-      include: '{appset-platform-workloads.yaml,appset-cluster-addons.yaml,projects/*.yaml}'
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
@@ -35,14 +31,14 @@ spec:
     syncOptions:
       - ServerSideApply=true
 ---
-# The hub's own project: only ApplicationSets and Argo projects, only in the hub's argocd namespace.
+# The hub's own project: only Argo apps and projects, only in the hub's argocd namespace.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
   name: hub
   namespace: argocd
 spec:
-  description: The hub itself, the app of apps and its ApplicationSets
+  description: The hub itself, the app of apps
   sourceRepos:
     - https://github.com/Dembrane/echo-gitops.git
   destinations:
@@ -51,6 +47,8 @@ spec:
   clusterResourceWhitelist: []
   namespaceResourceWhitelist:
     - group: argoproj.io
-      kind: ApplicationSet
+      kind: Application
     - group: argoproj.io
       kind: AppProject
+    - group: argoproj.io
+      kind: ApplicationSet

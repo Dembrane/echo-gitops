@@ -44,7 +44,7 @@ Bootstrap complete. Next steps:
        - monitoring-secrets (grafana-admin-password, slack webhook)
        - prometheus-remote-write-auth (nginx basic-auth htpasswd for prometheus-ingest.dembrane.com)
        - grafana-obs-db, grafana-cloud-sql-sa, grafana-google-sources (if product/GCP dashboards are active)
-  3. Register workload clusters with hub Argo CD and label them (see infra/scaleway-ops/README.md).
+  3. Register workload clusters with hub Argo CD (see infra/scaleway-ops/README.md).
   4. Apply the hub root Application:
        kubectl --kubeconfig="$HOME/.kube/scaleway-ops.yaml" apply -f ../../../argo/ops/root.yaml
 EOF
