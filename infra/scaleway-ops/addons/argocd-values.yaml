@@ -22,6 +22,9 @@ configs:
     # Lets a kustomization pull Helm charts (infra/scaleway-staging/platform), so one app can hold
     # an environment's ingress, certificates and Sealed Secrets.
     kustomize.buildOptions: --enable-helm
+    # The hub's account on production may only look, and not at Secrets; with this Argo CD skips
+    # what an account may not list instead of failing the whole cluster.
+    resource.respectRBAC: normal
     timeout.reconciliation: 180s
     # Ignore status/managed fields noise; workloads declare fine-grained ignoreDifferences in Git.
     resource.exclusions: |

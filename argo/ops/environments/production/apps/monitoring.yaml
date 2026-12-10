@@ -1,0 +1,22 @@
+# Monitoring (Prometheus, Loki, Grafana) on production, mirrored read-only: same branch, path, values and Helm release name as the
+# production cluster's own Application echo-monitoring-prod, so the hub shows the same state. No sync policy:
+# the hub never syncs production (project.yaml).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: production-monitoring
+  namespace: argocd
+spec:
+  project: production
+  source:
+    repoURL: https://github.com/Dembrane/echo-gitops.git
+    targetRevision: main
+    path: helm/monitoring
+    helm:
+      releaseName: echo-monitoring-prod
+      valueFiles:
+        - values-prod.yaml
+        - values-prod-scaleway.yaml
+  destination:
+    name: production
+    namespace: monitoring

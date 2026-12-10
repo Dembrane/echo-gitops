@@ -1,0 +1,22 @@
+# The app on production, mirrored read-only: same branch, path, values and Helm release name as the
+# production cluster's own Application dembrane-web-prod, so the hub shows the same state. No sync policy:
+# the hub never syncs production (project.yaml).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: production-echo
+  namespace: argocd
+spec:
+  project: production
+  source:
+    repoURL: https://github.com/Dembrane/echo-gitops.git
+    targetRevision: prod-v3
+    path: helm/dembrane-web
+    helm:
+      releaseName: dembrane-web-prod
+      valueFiles:
+        - values-prod.yaml
+        - values-prod-scaleway.yaml
+  destination:
+    name: production
+    namespace: dembrane-web-prod

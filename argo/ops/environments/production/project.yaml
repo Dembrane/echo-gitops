@@ -1,0 +1,30 @@
+# Production on the hub, to look at only. Production's own Argo CD (on the production cluster)
+# still syncs it; the hub mirrors the same apps from the same branches. Three things keep the
+# hub from ever changing production:
+# - its account on the cluster may only get, list and watch, and never Secrets
+#   (ClusterRole argocd-hub-viewer on the production cluster);
+# - this project's sync window denies every sync, by hand too;
+# - the apps have no automated sync and no prune.
+# Handing production's sync to the hub is its own step: argo/ops/README.md.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: production
+  namespace: argocd
+spec:
+  description: Production on Scaleway (cluster production), read-only on the hub
+  sourceRepos:
+    - https://github.com/Dembrane/echo-gitops.git
+  destinations:
+    - name: production
+      namespace: "*"
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
+  syncWindows:
+    - kind: deny
+      schedule: "* * * * *"
+      duration: 24h
+      applications: ["*"]
+      manualSync: false
+      timeZone: UTC
