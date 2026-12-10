@@ -42,7 +42,7 @@ spec:
       project: platform-workloads
       sources:
         - repoURL: https://github.com/Dembrane/echo-gitops.git
-          targetRevision: '{{ get .metadata.annotations "dembrane.com/gitops-revision" | default "HEAD" }}'
+          targetRevision: '{{ index .metadata.annotations "dembrane.com/gitops-revision" | default "HEAD" }}'
           path: helm/dembrane-web
           helm:
             ignoreMissingValueFiles: true
@@ -50,7 +50,7 @@ spec:
               - 'values-{{ index .metadata.labels "dembrane.com/env" }}.yaml'
               - 'values-{{ index .metadata.labels "dembrane.com/env" }}-{{ index .metadata.labels "dembrane.com/cloud" }}.yaml'
         - repoURL: https://github.com/Dembrane/echo-gitops.git
-          targetRevision: '{{ get .metadata.annotations "dembrane.com/gitops-revision" | default "HEAD" }}'
+          targetRevision: '{{ index .metadata.annotations "dembrane.com/gitops-revision" | default "HEAD" }}'
           path: 'secrets/{{ index .metadata.labels "dembrane.com/cloud" }}-{{ index .metadata.labels "dembrane.com/env" }}/dembrane-web'
       destination:
         server: '{{ .server }}'
@@ -73,7 +73,7 @@ spec:
           jqPathExpressions:
             - .spec.replicas
   templatePatch: |
-    {{- if eq (get .metadata.labels "dembrane.com/auto-sync") "true" }}
+    {{- if eq (index .metadata.labels "dembrane.com/auto-sync") "true" }}
     spec:
       syncPolicy:
         automated:
