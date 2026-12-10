@@ -199,3 +199,39 @@ resource "local_sensitive_file" "staging_registry_pull" {
     REGISTRY_PASSWORD=${scaleway_iam_api_key.staging_registry_pull.secret_key}
   EOT
 }
+
+# Staging's mail key: sends through Scaleway Transactional Email from the verified dembrane.com
+# domain, which lives in the legacy project. Send only, like production's. Staging's app drops
+# every recipient outside MAIL_ALLOWED_RECIPIENTS (values-staging.yaml) before it calls the API.
+resource "scaleway_iam_application" "staging_mail" {
+  name        = "dembrane-staging-mail"
+  description = "Staging: sends email to the team only"
+  tags        = ["env=staging", "app=dembrane", "managed-by=terraform"]
+}
+
+resource "scaleway_iam_policy" "staging_mail" {
+  name           = "dembrane-staging-mail"
+  application_id = scaleway_iam_application.staging_mail.id
+  rule {
+    project_ids          = [var.legacy_project_id]
+    permission_set_names = ["TransactionalEmailEmailApiCreate"]
+  }
+}
+
+resource "scaleway_iam_api_key" "staging_mail" {
+  lifecycle {
+    ignore_changes = [expires_at]
+  }
+  application_id     = scaleway_iam_application.staging_mail.id
+  description        = "dembrane-staging-mail"
+  default_project_id = var.legacy_project_id
+}
+
+resource "local_sensitive_file" "staging_mail" {
+  filename        = "${local.staging_dir}/mail.env"
+  file_permission = "0600"
+  content         = <<-EOT
+    SCALEWAY_MAIL_SECRET_KEY=${scaleway_iam_api_key.staging_mail.secret_key}
+    SCALEWAY_MAIL_PROJECT_ID=${var.legacy_project_id}
+  EOT
+}

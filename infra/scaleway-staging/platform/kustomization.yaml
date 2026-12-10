@@ -1,0 +1,35 @@
+# Staging's platform: what every app on the cluster stands on. The hub's staging-platform app
+# renders this (Argo CD with kustomize --enable-helm) and keeps it in place.
+# - ingress-nginx: the front door on the reserved address, visitor addresses by PROXY protocol;
+# - cert-manager and the HTTP-01 issuer: the HTTPS certificates;
+# - Sealed Secrets: opens the secrets sealed in secrets/scaleway-staging/;
+# - robots.txt for the staging hosts;
+# - the database browser, on the tailnet only (db-browser.yaml).
+# Chart versions are the ones installed on 10 Dec 2026; raise them here, one at a time.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+helmCharts:
+  - name: ingress-nginx
+    repo: https://kubernetes.github.io/ingress-nginx
+    version: 4.15.1
+    releaseName: ingress-nginx
+    namespace: ingress-nginx
+    valuesFile: ingress-nginx-values.yaml
+  - name: cert-manager
+    repo: https://charts.jetstack.io
+    version: v1.13.1
+    releaseName: cert-manager
+    namespace: cert-manager
+    includeCRDs: true
+    valuesInline:
+      installCRDs: true
+  - name: sealed-secrets
+    repo: https://bitnami.github.io/sealed-secrets
+    version: 2.17.1
+    releaseName: sealed-secrets
+    namespace: kube-system
+resources:
+  - clusterissuer.yaml
+  - robots.yaml
+  - db-browser.yaml
+  - sealed-db-browser.yaml

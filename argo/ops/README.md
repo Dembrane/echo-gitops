@@ -79,10 +79,18 @@ minute.
 
 `argo/ops/root.yaml` is the app of apps, the Application `hub`. It reads
 `argo/ops/environments/`: one folder per environment with its Argo project (`project.yaml`, which
-may deploy only to that environment's cluster) and its apps, named `<env>-<app>`. Staging has
-`staging-echo` (the chart with `values-staging.yaml` and the sealed secrets, synced by itself) and
-`staging-addons` (the ClusterIssuer). Adding an environment is a new folder; production's apps
-will not sync by themselves.
+may deploy only to that environment's cluster) and one app named after the environment
+(`app.yaml`). That app holds the environment's apps (`apps/`), so the hub shows each environment
+as one row:
+
+- `staging`: the links a person opens (dashboard, portal, API health, files, database);
+  - `staging-echo`: the app itself (`helm/dembrane-web` with `values-staging.yaml` and the
+    sealed secrets), synced by itself after every push to main;
+  - `staging-platform`: what the app stands on (`infra/scaleway-staging/platform`): the front
+    door (ingress-nginx), HTTPS certificates (cert-manager), Sealed Secrets, robots.txt and the
+    database browser.
+
+Adding an environment is a new folder. Production's apps will not sync by themselves.
 
 A cluster is registered with a `cluster` Secret in namespace `argocd` on the hub, named after the
 cluster (`dembrane-staging`) and made from a service account `argocd-manager` (cluster-admin) on
@@ -99,10 +107,16 @@ read-only); syncing, deleting or changing anything needs the admin login, passwo
 `infra/scaleway-ops/addons/install.sh` refuses `INGRESS=1` while it is on or while no SSO is
 configured, and forces it off whenever it installs an ingress.
 
-What is on it: the app `hub`, whose tree shows each environment's Argo project and apps, and
-the apps themselves, `staging-echo` and `staging-addons` in the project `staging`. `staging-echo`
-links to the dashboard, portal, API health, production's Grafana and the Scaleway console pages
-for the staging bucket and databases.
+What is on it: `hub`, whose tree shows each environment's project and app; `staging`, whose
+tree shows `staging-echo` and `staging-platform`, with titled links to the dashboard, portal, API
+health, the staging bucket and the database browser. The database browser link names the
+operator box's tailnet, so it is set on the hub by hand
+(`kubectl -n argocd annotate application staging link.argocd.argoproj.io/database="Database|<url>"`)
+and not kept in this repository.
+
+The database browser is pgweb on the staging cluster (namespace `db-browser`), logged in as the
+app's own login (rows yes, schema no), forwarded by the user unit `staging-db` and shared with
+`tailscale serve` on port 8451.
 
 ## What is left to move production under the hub
 

@@ -1,6 +1,6 @@
 # The hub's app of apps on dembrane-ops: the Application "hub" in the Argo project "hub".
-# It reads argo/ops/environments/, one folder per environment holding that environment's Argo
-# project and its apps, named <env>-<app>. The hub's tree in the UI is every environment's apps.
+# It reads argo/ops/environments/, one folder per environment: its Argo project and one app named
+# after the environment, whose tree holds that environment's apps (<env>-echo, <env>-platform).
 #
 # Apply once by hand on ~/.kube/scaleway-ops.yaml after addons/install.sh and cluster registration:
 #   kubectl --kubeconfig="$HOME/.kube/scaleway-ops.yaml" apply -f argo/ops/root.yaml
@@ -21,6 +21,8 @@ spec:
     path: argo/ops/environments
     directory:
       recurse: true
+      # Each environment's project and its one app; that app holds the environment's apps.
+      include: "{*/project.yaml,*/app.yaml}"
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd

@@ -1,0 +1,15 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  creationTimestamp: null
+  name: db-browser
+  namespace: db-browser
+spec:
+  encryptedData:
+    DATABASE_URL: AgCfyQFCxcaye504VF/25XvbPzTPF9XD0eVGlyP2QYk5iRoQrd4e99wgoUZbf8xwmJMtPQgOL+/wkgDpc50gbH2l2kRfQt1H37pxaG+XBevQPMsulLUrpMR8pyszAO+llliHx0/Pr1FMkVRYQrYli6GliQw7sl4joCZArG4aU/m8hc67nsqgCuzp8mtcIVBopSjmzn7YMpKezehVC2Y268r62SHFG5t/ipA4raAVlxR/R4fdtgB09VNbwSihjWYYNIZOvVsqpWOpt6VuSkMysgPGVySeYST2yaY4xzdB0LCcyBbJt0r4FTjd+y5vjOr+PvB//CIEtUmlC1hZDoGK9vNmKro+wS8NjmnxY3RZRot4UWJ1n/g9wTxz5eUfeWfkpMpx5b3NB0hsfDWWJ1yNOveO+RbO/xBvUIy33lDXI/hotqHlvw3QsWFvULZktxMDP8jG5ydZUyuiVJa8500M4jeR2kDAPVHlmoqaRsQOX4lm8vLgS3gR7Nsk72It66w6uCOIHW2iLaLTgAOKCaBJIO/mFC/b1w/irwv51E1ldDX/JrT00kERdcgxicIO/Y5VPGKyGjsQD0NEB2UluBsUfyCFPBVb2+e3CPZhvi6LjB6Bt08vjrGpHhM/iq4/Zj9hzsWzpBvxhKf0uQvfKOSMNVZ7V8O0Kwil0xgtwISiPKoQqVu8mzoOsXHPusxqPDWBngAC1YvyQ60O7QryPZx3Dq1Gl82NlThF2yA7VN7bny1cC5IHMz0y7wpZ51RrTI69HKVwowGvh2wXXIZvSHLN6xUAG2KsvE9SwYfH9c4cyb/Ad8oY8NarzNfV4CuhC+y+8l3l2UVwRUCx
+  template:
+    metadata:
+      creationTimestamp: null
+      name: db-browser
+      namespace: db-browser

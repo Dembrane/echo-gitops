@@ -11,10 +11,8 @@ spec:
   destinations:
     - name: dembrane-staging
       namespace: "*"
+  # The platform app installs cluster-wide pieces (CRDs, webhooks, roles, the ingress class);
+  # the project still reaches only the staging cluster.
   clusterResourceWhitelist:
-    - group: ""
-      kind: Namespace
-    - group: scheduling.k8s.io
-      kind: PriorityClass
-    - group: cert-manager.io
-      kind: ClusterIssuer
+    - group: "*"
+      kind: "*"

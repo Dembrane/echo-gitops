@@ -1,5 +1,4 @@
-# Staging's front door. The address is the reserved scaleway_lb_ip; install.sh passes it as
-# controller.service.loadBalancerIP.
+# Staging's front door, kept by the hub's staging-platform app (kustomization.yaml here).
 controller:
   # No raw nginx config from Ingress annotations: nothing here needs it, and it is how an
   # Ingress author would take over the controller.
@@ -14,6 +13,9 @@ controller:
     X-Robots-Tag: "noindex, nofollow"
   service:
     type: LoadBalancer
+    # The reserved scaleway_lb_ip (terraform output ingress_ip); DNS for the staging names
+    # points here.
+    loadBalancerIP: 51.158.131.187
     externalTrafficPolicy: Local
     annotations:
       service.beta.kubernetes.io/scw-loadbalancer-zone: nl-ams-1
