@@ -85,6 +85,7 @@ resource "local_sensitive_file" "sam" {
   content         = <<-EOT
     SCW_SAM_ACCESS_KEY=${scaleway_iam_api_key.sam.access_key}
     SCW_SAM_SECRET_KEY=${scaleway_iam_api_key.sam.secret_key}
+    SCW_DEFAULT_PROJECT_ID=${var.project_id}
     SAM_OBS_DB_HOST=${local.db_host}
     SAM_OBS_DB_PORT=${local.db_port}
     SAM_OBS_DB_NAME=${scaleway_rdb_database.sam_obs.name}

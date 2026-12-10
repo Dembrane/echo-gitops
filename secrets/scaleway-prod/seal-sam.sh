@@ -41,8 +41,10 @@ kubeseal --kubeconfig "$NEW_KUBE" --controller-name sealed-secrets --controller-
 
 # 1. sam-secrets: operator env file + SCW_SECRET_KEY from Terraform's dembrane-prod-sam key.
 mkdir -p "$work/env"
-grep -v '^SCW_SECRET_KEY=' "$AGENT_CONF/env" >"$work/env/env" || true
+grep -v -e '^SCW_SECRET_KEY=' -e '^SCW_DEFAULT_PROJECT_ID=' "$AGENT_CONF/env" >"$work/env/env" || true
 printf 'SCW_SECRET_KEY=%s\n' "$(val "$CONF/sam.env" SCW_SAM_SECRET_KEY)" >>"$work/env/env"
+# sam's key is project-scoped; Scaleway's AI endpoint refuses it unless the project is in the address.
+printf 'SCW_DEFAULT_PROJECT_ID=%s\n' "$(val "$CONF/sam.env" SCW_DEFAULT_PROJECT_ID)" >>"$work/env/env"
 kubectl create secret generic sam-secrets -n "$NS" \
   --from-file=env="$work/env/env" --dry-run=client -o yaml |
   kubeseal --cert "$cert" --format yaml >"$OUT/sealed-sam-secrets.yaml"
