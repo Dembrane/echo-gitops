@@ -38,7 +38,17 @@ trap 'rm -rf "$work"' EXIT
 kubectl --kubeconfig "$kubeconfig" config view --raw --minify >"$work/kubeconfig"
 kubectl --kubeconfig "$work/kubeconfig" config set-context --current --namespace=argocd >/dev/null
 k() { kubectl --kubeconfig "$work/kubeconfig" "$@"; }
-argo() { KUBECONFIG="$work/kubeconfig" argocd --core "$@"; }
+# argocd --core reaches Argo CD's pods through the API server, which can fail for a moment
+# while nodes come and go; every call here is safe to repeat.
+argo() {
+  local try
+  for try in 1 2 3 4; do
+    KUBECONFIG="$work/kubeconfig" argocd --core "$@" && return 0
+    [ "$try" = 4 ] && return 1
+    echo "argocd failed, trying again in 15s" >&2
+    sleep 15
+  done
+}
 log() { printf '%s %s\n' "$(date -u +%H:%M:%SZ)" "$*"; }
 
 # Hosts in the ingress's rule order (api, dashboard, portal) and the address it is served on.
