@@ -70,3 +70,20 @@ spec:
             duration: 10s
             factor: 2
             maxDuration: 2m
+---
+# Its Argo project, loaded with this file once the root includes it.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: pr-previews
+  namespace: argocd
+spec:
+  description: Ephemeral pull-request preview environments on designated preview clusters
+  sourceRepos:
+    - https://github.com/Dembrane/echo-gitops.git
+  destinations:
+    - namespace: "echo-preview-*"
+      server: "*"
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace

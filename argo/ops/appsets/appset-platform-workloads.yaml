@@ -1,20 +1,21 @@
-# Slice 1: Core platform workloads (dembrane-web) across registered workload clusters.
+# The app itself (Dembrane/echo, chart helm/dembrane-web) on every workload cluster.
 #
-# One Application per cluster labelled dembrane.com/role=workload, named dembrane-web-<env>:
-# - the chart helm/dembrane-web with values-<env>.yaml (and values-<env>-<cloud>.yaml when it
-#   exists), all on main;
-# - the environment's sealed secrets from secrets/scaleway-<env>/dembrane-web, sealed for that
+# One Application per cluster labelled dembrane.com/role=workload, named <env>-echo, in the
+# Argo project of that environment:
+# - the chart with values-<env>.yaml (and values-<env>-<cloud>.yaml when it exists), on main;
+# - the environment's sealed secrets from secrets/<cloud>-<env>/dembrane-web, sealed for that
 #   cluster's own controller.
 #
-# Guardrails:
 # - Environments differ only by values files in Git; no UI parameter overrides.
 # - Images are tagged by commit sha. Dembrane/echo's CI writes global.imageTag into the
 #   environment's values file (platform.yml, 60-deploy-staging and 70-deploy-prod).
 # - Automated sync only for clusters labelled dembrane.com/auto-sync=true (staging). Any other
-#   environment syncs when a person starts it, as production does today.
-# - The revision is HEAD of main unless the cluster carries the annotation
-#   dembrane.com/gitops-revision (a branch, to try a change on staging before it merges).
-# - preserveResourcesOnDeletion: a label change never deletes a running environment.
+#   environment syncs when a person starts it.
+# - The revision is main unless the cluster secret carries the annotation
+#   dembrane.com/gitops-revision (a branch, to try a change on staging before it merges). A cluster
+#   secret without any annotation is fine.
+# - The Helm release keeps the name dembrane-web-<env> whatever the Application is called.
+# - preserveResourcesOnDeletion: renaming or relabelling never deletes a running environment.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -33,27 +34,28 @@ spec:
             dembrane.com/role: workload
   template:
     metadata:
-      name: 'dembrane-web-{{ index .metadata.labels "dembrane.com/env" }}'
+      name: '{{ index .metadata.labels "dembrane.com/env" }}-echo'
       namespace: argocd
       labels:
         dembrane.com/slice: platform-workloads
         dembrane.com/env: '{{ index .metadata.labels "dembrane.com/env" }}'
     spec:
-      project: platform-workloads
+      project: '{{ index .metadata.labels "dembrane.com/env" }}'
       sources:
         - repoURL: https://github.com/Dembrane/echo-gitops.git
-          targetRevision: '{{ index .metadata.annotations "dembrane.com/gitops-revision" | default "HEAD" }}'
+          targetRevision: '{{ if hasKey .metadata "annotations" }}{{ index .metadata.annotations "dembrane.com/gitops-revision" | default "HEAD" }}{{ else }}HEAD{{ end }}'
           path: helm/dembrane-web
           helm:
+            releaseName: 'dembrane-web-{{ index .metadata.labels "dembrane.com/env" }}'
             ignoreMissingValueFiles: true
             valueFiles:
               - 'values-{{ index .metadata.labels "dembrane.com/env" }}.yaml'
               - 'values-{{ index .metadata.labels "dembrane.com/env" }}-{{ index .metadata.labels "dembrane.com/cloud" }}.yaml'
         - repoURL: https://github.com/Dembrane/echo-gitops.git
-          targetRevision: '{{ index .metadata.annotations "dembrane.com/gitops-revision" | default "HEAD" }}'
+          targetRevision: '{{ if hasKey .metadata "annotations" }}{{ index .metadata.annotations "dembrane.com/gitops-revision" | default "HEAD" }}{{ else }}HEAD{{ end }}'
           path: 'secrets/{{ index .metadata.labels "dembrane.com/cloud" }}-{{ index .metadata.labels "dembrane.com/env" }}/dembrane-web'
       destination:
-        server: '{{ .server }}'
+        name: '{{ .name }}'
         namespace: 'dembrane-web-{{ index .metadata.labels "dembrane.com/env" }}'
       syncPolicy:
         syncOptions:
@@ -72,7 +74,21 @@ spec:
           kind: Deployment
           jqPathExpressions:
             - .spec.replicas
+  # Links shown on the Application in the UI. Production's hosts are on dembrane.com itself,
+  # every other environment's on <env>.dembrane.com. Grafana is production's until the hub has
+  # its own monitoring.
   templatePatch: |
+    {{- $env := index .metadata.labels "dembrane.com/env" }}
+    {{- $domain := "dembrane.com" }}
+    {{- if ne $env "prod" }}{{ $domain = printf "%s.dembrane.com" $env }}{{ end }}
+    metadata:
+      annotations:
+        link.argocd.argoproj.io/dashboard: https://dashboard.{{ $domain }}
+        link.argocd.argoproj.io/portal: https://portal.{{ $domain }}
+        link.argocd.argoproj.io/api-health: https://api.{{ $domain }}/api/health
+        link.argocd.argoproj.io/grafana-production: https://grafana.dembrane.com
+        link.argocd.argoproj.io/scaleway-bucket: https://console.scaleway.com/object-storage/buckets/nl-ams/dembrane-{{ $env }}-uploads/files
+        link.argocd.argoproj.io/scaleway-databases: https://console.scaleway.com/rdb/instances
     {{- if eq (index .metadata.labels "dembrane.com/auto-sync") "true" }}
     spec:
       syncPolicy:

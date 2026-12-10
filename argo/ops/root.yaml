@@ -1,4 +1,5 @@
-# Hub Argo CD root bootstrap Application on dembrane-ops.
+# The hub's app of apps on dembrane-ops: the Application "hub" in the Argo project "hub". Its tree
+# in the UI is every ApplicationSet and, under each, the environment apps they make.
 # Apply once by hand on ~/.kube/scaleway-ops.yaml after addons/install.sh and cluster registration:
 #   kubectl --kubeconfig="$HOME/.kube/scaleway-ops.yaml" apply -f argo/ops/root.yaml
 # To try a branch of this repository on the hub before it merges, patch spec.source.targetRevision
@@ -9,12 +10,12 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: dembrane-ops-root
+  name: hub
   namespace: argocd
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
-  project: default
+  project: hub
   source:
     repoURL: https://github.com/Dembrane/echo-gitops.git
     targetRevision: HEAD
@@ -33,3 +34,23 @@ spec:
       selfHeal: true
     syncOptions:
       - ServerSideApply=true
+---
+# The hub's own project: only ApplicationSets and Argo projects, only in the hub's argocd namespace.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: hub
+  namespace: argocd
+spec:
+  description: The hub itself, the app of apps and its ApplicationSets
+  sourceRepos:
+    - https://github.com/Dembrane/echo-gitops.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: argocd
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: argoproj.io
+      kind: ApplicationSet
+    - group: argoproj.io
+      kind: AppProject
