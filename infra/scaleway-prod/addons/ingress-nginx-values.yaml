@@ -1,7 +1,23 @@
-# The address is the reserved scaleway_lb_ip; install.sh passes it as controller.service.loadBalancerIP.
+# Production's front door on Scaleway. The address is the reserved scaleway_lb_ip; install.sh
+# passes it as controller.service.loadBalancerIP, so DNS keeps pointing at the same address.
 controller:
+  # Two controllers on different nodes, so an upgrade or a node loss never closes the door.
+  replicaCount: 2
+  # No raw nginx config from Ingress annotations: no Ingress here uses it, and it is how an
+  # Ingress author would take over the controller.
+  allowSnippetAnnotations: false
+  config:
+    # The load balancer sends each visitor's address in a PROXY protocol v2 header (annotation
+    # below) and nginx reads it, so the app's sign-in and other per-address limits see real
+    # visitors instead of the load balancer. Both sides change together: one without the
+    # other drops every request.
+    use-proxy-protocol: "true"
   service:
     type: LoadBalancer
     externalTrafficPolicy: Local
     annotations:
       service.beta.kubernetes.io/scw-loadbalancer-zone: nl-ams-1
+      service.beta.kubernetes.io/scw-loadbalancer-proxy-protocol-v2: "true"
+      # In-cluster calls to the public address (Grafana's probes, for one) go through the load
+      # balancer too, so they carry the PROXY header nginx now expects.
+      service.beta.kubernetes.io/scw-loadbalancer-use-hostname: "true"
