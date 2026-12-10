@@ -21,6 +21,13 @@ data:
         isDefault: false
         uid: loki
 {{- /*
+  Data sources an environment's values add (values-prod-scaleway.yaml: staging's Prometheus and
+  Loki). None by default, so environments that set none render as before.
+*/}}
+{{- with (.Values.grafana).extraDatasources }}
+{{ toYaml . | indent 6 }}
+{{- end }}
+{{- /*
   The product dashboards (v3 product, v3 AI) read the obs views of each environment's
   Postgres as a read-only role that sees nothing else (sql/grafana-obs-role.sql). One
   dashboard serves every environment: its "Environment" dropdown lists the data sources
