@@ -39,6 +39,13 @@ data:
         tls_config:
           ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
         bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        # Only the API server. Without this keep the job scrapes every endpoint over https: dozens
+        # of targets show down, and the ingress controller's PROXY-protocol port logs a broken
+        # header on every scrape.
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_namespace, __meta_kubernetes_service_name, __meta_kubernetes_endpoint_port_name]
+            action: keep
+            regex: default;kubernetes;https
 
       - job_name: 'kubernetes-nodes'
         scheme: https
