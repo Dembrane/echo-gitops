@@ -14,8 +14,7 @@
 # back then shows the ingress's bare 503 instead of the page; FORCE=1 skips that check.
 #
 # Kubeconfigs: KUBECONFIG_DO (default ~/.kube/prod-argocd.yaml) and KUBECONFIG_SCALEWAY
-# (default ~/.kube/scaleway-prod.yaml). REVISION syncs another git revision than the app's, for
-# trying a chart change first. Needs kubectl, argocd (runs as argocd --core) and curl.
+# (default ~/.kube/scaleway-prod.yaml). Needs kubectl, argocd (runs as argocd --core) and curl.
 set -euo pipefail
 
 usage() { echo "usage: $0 on|off do|scaleway" >&2; exit 2; }
@@ -89,13 +88,15 @@ page_resources=(
   "apps:Deployment:$ns/dembrane-web-maintenance"
 )
 ingress_resource="networking.k8s.io:Ingress:$ns/dembrane-web"
-sync() { argo app sync "$app" ${REVISION:+--revision "$REVISION"} --timeout "$timeout" "$@" >"$work/sync.log" 2>&1 || { cat "$work/sync.log" >&2; return 1; }; }
+sync() { argo app sync "$app" --timeout "$timeout" "$@" >"$work/sync.log" 2>&1 || { cat "$work/sync.log" >&2; return 1; }; }
 resource_args() { local r; for r in "$@"; do printf -- '--resource\n%s\n' "$r"; done; }
 
 log "$cluster: maintenance $action for $api_host $dashboard_host $portal_host (ingress ${address:-by DNS})"
 
 if [ "$action" = on ]; then
   argo app set "$app" -p maintenance.enabled=true
+  # A selective sync only takes resources Argo CD already compares, so let it render the page.
+  argo app get "$app" --hard-refresh >/dev/null
   mapfile -t args < <(resource_args "${page_resources[@]}")
   sync "${args[@]}"
   k -n "$ns" rollout status deployment/dembrane-web-maintenance --timeout="${timeout}s" >/dev/null
@@ -111,6 +112,7 @@ else
     done
   fi
   argo app unset "$app" -p maintenance.enabled
+  argo app get "$app" --hard-refresh >/dev/null
   sync --resource "$ingress_resource"
   wait_for app_answers
   log "app answering; removing the page"

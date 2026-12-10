@@ -32,7 +32,8 @@ nginx.conf: |
       {{- end }}
     }
 
-    # The page, for the dashboard and portal hosts: every path answers 503 with index.html.
+    # The page, for the dashboard and portal hosts: every path answers 503 with index.html,
+    # except /api/, which they forward to the API when running, and which gets the API's JSON.
     server {
       listen 8080;
       root /usr/share/maintenance;
@@ -45,6 +46,10 @@ nginx.conf: |
         default_type "text/html; charset=utf-8";
       }
       location / { return 503; }
+      location /api/ {
+        default_type application/json;
+        return 503 '{"status":"maintenance"}\n';
+      }
     }
 
     # The API host: every path, /health included, answers a JSON 503. Preflights pass, so the
