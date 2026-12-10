@@ -29,10 +29,12 @@ spec:
     automated:
       prune: true
       selfHeal: true
+    # Client-side apply, as production's app: with server-side apply Argo CD 2.14 dry-runs the
+    # finished migrate and smoke jobs on the next sync and fails on their immutable template,
+    # so the hooks stop running.
     syncOptions:
       - CreateNamespace=true
       - RespectIgnoreDifferences=true
-      - ServerSideApply=true
     retry:
       limit: 5
       backoff:
