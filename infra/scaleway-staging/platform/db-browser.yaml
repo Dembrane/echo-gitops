@@ -1,0 +1,54 @@
+# A web view of staging's database: browse tables, run queries, edit rows (pgweb). It logs in
+# as the app's own login (echo_app: reads and writes rows, cannot change the schema), over the
+# private network. No public address: the operator box forwards it to its tailnet only
+# (user unit staging-db, tailscale serve :8451), so the tailnet is the login.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: db-browser
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pgweb
+  namespace: db-browser
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: pgweb }
+  template:
+    metadata:
+      labels: { app: pgweb }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: pgweb
+          image: sosedoff/pgweb:0.17.0
+          args: ["--bind=0.0.0.0", "--listen=8081", "--lock-session", "--skip-open", "--no-ssh"]
+          env:
+            - name: PGWEB_DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: db-browser, key: DATABASE_URL }
+            - name: HOME
+              value: /tmp
+          ports: [{ containerPort: 8081, name: http }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          readinessProbe:
+            httpGet: { path: /, port: http }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pgweb
+  namespace: db-browser
+spec:
+  selector: { app: pgweb }
+  ports: [{ name: http, port: 8081, targetPort: http }]

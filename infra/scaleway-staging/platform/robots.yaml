@@ -1,6 +1,6 @@
 # robots.txt for the staging hosts: disallow everything. Every response already carries
 # X-Robots-Tag: noindex, nofollow (ingress-nginx-values.yaml); this answers crawlers that ask
-# first. Kept in place by the hub's staging-addons app. A tiny nginx, routed for /robots.txt only.
+# first. Kept in place by the hub's staging-platform app. A tiny nginx, routed for /robots.txt only.
 apiVersion: v1
 kind: ConfigMap
 metadata:

@@ -1,0 +1,38 @@
+# What staging's apps stand on: ingress-nginx (the front door), cert-manager and its issuer
+# (HTTPS certificates), Sealed Secrets (opens staging's sealed secrets), robots.txt and the
+# database browser. Rendered from infra/scaleway-staging/platform with kustomize and Helm.
+# No prune and no resources finalizer: removing something here never takes staging's front
+# door down by itself.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: staging-platform
+  namespace: argocd
+spec:
+  project: staging
+  source:
+    repoURL: https://github.com/Dembrane/echo-gitops.git
+    targetRevision: HEAD
+    path: infra/scaleway-staging/platform
+  destination:
+    name: dembrane-staging
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+  # Written by the charts' own jobs and controllers after install, not by this repository.
+  ignoreDifferences:
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      jqPathExpressions:
+        - .webhooks[]?.clientConfig.caBundle
+    - group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+      jqPathExpressions:
+        - .webhooks[]?.clientConfig.caBundle
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      jqPathExpressions:
+        - .spec.conversion.webhook.clientConfig.caBundle

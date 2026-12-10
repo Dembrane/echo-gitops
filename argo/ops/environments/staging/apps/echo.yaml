@@ -1,19 +1,13 @@
 # The app (Dembrane/echo, chart helm/dembrane-web) on staging. Dembrane/echo's CI writes
 # global.imageTag into values-staging.yaml after each push to main; this app syncs it by itself.
 # No resources finalizer: deleting this Application never deletes what runs on staging.
+# Its links (dashboard, portal, API) come from the Ingress by themselves; the titled links are
+# on the environment app, staging (../app.yaml).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: staging-echo
   namespace: argocd
-  annotations:
-    link.argocd.argoproj.io/dashboard: https://dashboard.staging.dembrane.com
-    link.argocd.argoproj.io/portal: https://portal.staging.dembrane.com
-    link.argocd.argoproj.io/api-health: https://api.staging.dembrane.com/api/health
-    # Production's Grafana: staging's metrics are not in any Grafana yet.
-    link.argocd.argoproj.io/grafana-production: https://grafana.dembrane.com
-    link.argocd.argoproj.io/scaleway-bucket: https://console.scaleway.com/object-storage/buckets/nl-ams/dembrane-staging-uploads/files
-    link.argocd.argoproj.io/scaleway-databases: https://console.scaleway.com/rdb/instances
 spec:
   project: staging
   sources:

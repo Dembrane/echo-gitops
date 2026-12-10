@@ -19,6 +19,9 @@ configs:
     # name: addons/install.sh refuses INGRESS=1 while it is on, and forces it off with an ingress.
     users.anonymous.enabled: "true"
     application.resourceTrackingMethod: annotation
+    # Lets a kustomization pull Helm charts (infra/scaleway-staging/platform), so one app can hold
+    # an environment's ingress, certificates and Sealed Secrets.
+    kustomize.buildOptions: --enable-helm
     timeout.reconciliation: 180s
     # Ignore status/managed fields noise; workloads declare fine-grained ignoreDifferences in Git.
     resource.exclusions: |

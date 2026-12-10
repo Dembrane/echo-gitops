@@ -1,0 +1,28 @@
+# Staging as one row on the hub: the app "staging", whose tree is staging's apps
+# (apps/: staging-echo, the app itself; staging-platform, what it stands on).
+# The links here are what a person opens. Links that name the operator box's tailnet
+# (the database browser) are added on the hub by hand, never in this public file.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: staging
+  namespace: argocd
+  annotations:
+    link.argocd.argoproj.io/dashboard: "Dashboard|https://dashboard.staging.dembrane.com"
+    link.argocd.argoproj.io/portal: "Portal|https://portal.staging.dembrane.com"
+    link.argocd.argoproj.io/api-health: "API health|https://api.staging.dembrane.com/api/health"
+    link.argocd.argoproj.io/files: "Files (Scaleway bucket)|https://console.scaleway.com/object-storage/buckets/nl-ams/dembrane-staging-uploads/files"
+spec:
+  project: hub
+  source:
+    repoURL: https://github.com/Dembrane/echo-gitops.git
+    targetRevision: HEAD
+    path: argo/ops/environments/staging/apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

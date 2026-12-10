@@ -25,14 +25,14 @@ operator and the organisation owner (`state-policy.tf`); source
 
 ## After the first apply
 
-1. `./addons/install.sh`: ingress-nginx on the reserved address, cert-manager, Sealed Secrets,
-   the HTTP-01 issuer. The load balancer passes each visitor's address with PROXY protocol v2
-   and nginx reads it, so the app's per-address limits see real visitors. Snippet annotations
-   are off, and every response says `X-Robots-Tag: noindex, nofollow`; `addons/robots.yaml`
-   (kept by the hub's `staging-addons`) answers `/robots.txt` with disallow-all.
+1. The hub's `staging-platform` app installs ingress-nginx on the reserved address,
+   cert-manager with the HTTP-01 issuer, Sealed Secrets, robots.txt and the database browser
+   from `platform/` (kustomize with Helm charts). The load balancer passes each visitor's
+   address with PROXY protocol v2 and nginx reads it; snippet annotations are off; every
+   response says `X-Robots-Tag: noindex, nofollow`.
 2. DNS: `api`, `dashboard` and `portal.staging.dembrane.com` are A records to
    `terraform output -raw ingress_ip` (the `*.staging` wildcard still serves the docs site).
-3. Secrets: `secrets/scaleway-staging/dembrane-web/`, sealed with this cluster's controller
+3. Secrets: `secrets/scaleway-staging/dembrane-web/` (and `platform/sealed-db-browser.yaml`), sealed with this cluster's controller
    (`kubeseal --controller-namespace kube-system --controller-name sealed-secrets`). Keys as in
    `secrets/dembrane-web-eu-secrets.keys.md`, without the mail key: staging sends no email.
 4. Register the cluster on the hub: a service account `argocd-manager` bound to cluster-admin
