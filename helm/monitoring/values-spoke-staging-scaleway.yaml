@@ -6,6 +6,9 @@ storage:
     size: "10Gi"
 
 prometheus:
+  # Pull, not push: production's Grafana queries this Prometheus (see the end of this file).
+  remoteWrite: []
+  remoteWriteSecretName: ""
   retentionTime: "7d"
   externalLabels:
     cluster: "dembrane-staging"
@@ -18,3 +21,10 @@ prometheus:
     limits:
       cpu: "500m"
       memory: "1Gi"
+
+# Staging keeps its metrics and logs here; production's Grafana (grafana.dembrane.com) reads them
+# through monitoring.staging.dembrane.com (infra/scaleway-staging/platform/monitoring-ingress.yaml)
+# as the data sources "staging metrics" and "staging logs". Nothing is pushed anywhere.
+# Reads production's database; staging has neither the secret nor a reason to.
+aiCostExporter:
+  enabled: false

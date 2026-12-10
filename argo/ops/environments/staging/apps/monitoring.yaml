@@ -1,0 +1,28 @@
+# Staging's metrics and logs: Prometheus, Loki and their collectors on the staging cluster
+# (helm/monitoring with the spoke values, no Grafana and no alerts of its own). Production's
+# Grafana reads them as "staging metrics" and "staging logs".
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: staging-monitoring
+  namespace: argocd
+spec:
+  project: staging
+  source:
+    repoURL: https://github.com/Dembrane/echo-gitops.git
+    targetRevision: HEAD
+    path: helm/monitoring
+    helm:
+      releaseName: staging-monitoring
+      valueFiles:
+        - values-prod.yaml
+        - values-spoke-scaleway.yaml
+        - values-spoke-staging-scaleway.yaml
+  destination:
+    name: dembrane-staging
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

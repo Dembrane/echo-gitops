@@ -33,3 +33,4 @@ resources:
   - robots.yaml
   - db-browser.yaml
   - sealed-db-browser.yaml
+  - monitoring-ingress.yaml
