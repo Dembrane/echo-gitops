@@ -90,6 +90,15 @@ as one row:
     door (ingress-nginx), HTTPS certificates (cert-manager), Sealed Secrets, robots.txt and the
     database browser.
 
+- `production`: read-only for now. `production-echo`, `production-monitoring` and
+  `production-sam` mirror the production cluster's own Applications (same branches, values and
+  release names). The hub's account there may only look (never at Secrets), the project denies
+  every sync, and the apps have no sync policy, so production's own Argo CD keeps syncing it.
+  Handing production's sync to the hub, and removing that Argo CD, is a separate step.
+- `staging-monitoring`: staging's own Prometheus and Loki. Production's Grafana reads them as the
+  data sources "staging metrics" and "staging logs" through monitoring.staging.dembrane.com,
+  which answers only production's nodes.
+
 Adding an environment is a new folder. Production's apps will not sync by themselves.
 
 A cluster is registered with a `cluster` Secret in namespace `argocd` on the hub, named after the
