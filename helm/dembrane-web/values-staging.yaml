@@ -6,8 +6,9 @@
 # of its own that layers on nothing but values.yaml. APP_ENV=staging picks echo's staging
 # defaults (packages/config/environments/staging.ts); everything below overrides them.
 #
-# Staging reaches nobody outside the team: no mail key (an email is logged, not sent), no
-# Mollie key, webhooks, Slack, sam and analytics off. Models are Scaleway's, shared with
+# Staging sends email to everyone, as production does: it is also for beta testers, who must be
+# able to sign in by email. Echo's MAIL_ALLOWED_RECIPIENTS stays unset here (it is for previews).
+# No Mollie key; webhooks, Slack, sam and analytics off. Models are Scaleway's, shared with
 # production's rate limits, so Whisper is held to a trickle.
 #
 # Secrets: never in this file. The Secret dembrane-web-staging-secrets is sealed for the staging
@@ -28,11 +29,13 @@ appEnv: staging
 
 secretName: dembrane-web-staging-secrets
 
-# A missing key leaves the feature off. Not listed, so never read: SCALEWAY_MAIL_SECRET_KEY,
-# SENDGRID_API_KEY, MOLLIE_API_KEY, AUTH_GOOGLE_*, the support webhook, Slack, account events
-# and sam's inbox secret.
+# A missing key leaves the feature off. Not listed, so never read: SENDGRID_API_KEY,
+# MOLLIE_API_KEY, AUTH_GOOGLE_*, the support webhook, Slack, account events and sam's inbox
+# secret.
 optionalSecretKeys:
   - LLM_API_KEY
+  # Staging's own send-only key (infra/scaleway-operators, dembrane-staging-mail).
+  - SCALEWAY_MAIL_SECRET_KEY
 
 secretFiles:
   gcpServiceAccountKey: null
@@ -74,10 +77,12 @@ env:
   LLM_REASONING_EFFORT: low
   LLM_SEARCH_GROUNDING: "false"
 
-  # No mail key in the secret: every email is logged and none is sent.
+  # Scaleway Transactional Email from the verified dembrane.com domain, in the legacy project
+  # (as production); EMAIL_FROM keeps its default, do-not-reply@dembrane.com.
   MAIL_PROVIDER: scaleway
   SCALEWAY_MAIL_REGION: fr-par
-  EMAIL_FROM: do-not-reply@staging.dembrane.com
+  SCALEWAY_MAIL_PROJECT_ID: c581992c-8cce-4c75-acef-2b2a1cc0aea9
+  EMAIL_FROM_NAME: dembrane staging
 
   WEB_ANALYTICS: "false"
   ENABLE_WEBHOOKS: "false"
