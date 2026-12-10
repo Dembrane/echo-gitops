@@ -17,8 +17,8 @@ spec:
     name: dembrane-staging
     namespace: cert-manager
   syncPolicy:
+    # No prune: removing a file here leaves its objects on staging until removed by hand.
     automated:
-      prune: false
       selfHeal: true
     syncOptions:
       - ServerSideApply=true
