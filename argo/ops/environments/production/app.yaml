@@ -1,0 +1,28 @@
+# Production as one row on the hub: the app "production", whose tree is production's apps
+# (apps/: production-echo, production-monitoring, production-sam), shown read-only.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: production
+  namespace: argocd
+  annotations:
+    link.argocd.argoproj.io/dashboard: "Dashboard|https://dashboard.dembrane.com"
+    link.argocd.argoproj.io/portal: "Portal|https://portal.dembrane.com"
+    link.argocd.argoproj.io/api-health: "API health|https://api.dembrane.com/health"
+    link.argocd.argoproj.io/grafana: "Grafana|https://grafana.dembrane.com"
+    link.argocd.argoproj.io/files: "Files (Scaleway bucket)|https://console.scaleway.com/object-storage/buckets/nl-ams/dembrane-prod-uploads/files"
+    link.argocd.argoproj.io/database: "Database (Scaleway console)|https://console.scaleway.com/rdb/instances"
+spec:
+  project: hub
+  source:
+    repoURL: https://github.com/Dembrane/echo-gitops.git
+    targetRevision: HEAD
+    path: argo/ops/environments/production/apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
