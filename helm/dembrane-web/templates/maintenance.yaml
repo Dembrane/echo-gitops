@@ -1,0 +1,197 @@
+{{/* The maintenance ConfigMap's data, also hashed into the pod so a change restarts it. */}}
+{{- define "dw.maintenanceData" -}}
+{{- $root := . }}
+{{- $m := .Values.maintenance }}
+{{- $backBy := dict }}
+{{- range $lang := list "en" "nl" }}
+{{- $line := get $m.backBy $lang }}
+{{- $_ := set $backBy $lang (ternary "" (printf "<p>%s</p>" ($line | html)) (empty $line)) }}
+{{- end -}}
+nginx.conf: |
+  worker_processes 1;
+  pid /tmp/nginx.pid;
+  error_log /dev/stderr warn;
+  events { worker_connections 1024; }
+  http {
+    server_tokens off;
+    access_log /dev/stdout;
+    client_body_temp_path /tmp/client_body;
+    proxy_temp_path /tmp/proxy;
+    fastcgi_temp_path /tmp/fastcgi;
+    uwsgi_temp_path /tmp/uwsgi;
+    scgi_temp_path /tmp/scgi;
+
+    # The dashboard and portal call the API from their own origins; with these headers the
+    # browser lets them read the 503 instead of failing on CORS.
+    map $http_origin $cors_origin {
+      default "";
+      {{- range $role := list "dashboard" "portal" }}
+      {{- with get $root.Values.ingress.hosts $role }}
+      "https://{{ . }}" $http_origin;
+      {{- end }}
+      {{- end }}
+    }
+
+    # The page, for the dashboard and portal hosts: every path answers 503 with index.html,
+    # except /api/, which they forward to the API when running, and which gets the API's JSON.
+    server {
+      listen 8080;
+      root /usr/share/maintenance;
+      charset utf-8;
+      add_header Retry-After {{ $m.retryAfterSeconds | int }} always;
+      add_header Cache-Control "no-store" always;
+      error_page 503 /index.html;
+      location = /index.html {
+        internal;
+        default_type "text/html; charset=utf-8";
+      }
+      location / { return 503; }
+      location /api/ {
+        default_type application/json;
+        return 503 '{"status":"maintenance"}\n';
+      }
+    }
+
+    # The API host: every path, /health included, answers a JSON 503. Preflights pass, so the
+    # browser lets the app read the 503 itself.
+    server {
+      listen 8081;
+      default_type application/json;
+      location / {
+        if ($request_method = OPTIONS) {
+          add_header Access-Control-Allow-Origin $cors_origin always;
+          add_header Access-Control-Allow-Credentials "true" always;
+          add_header Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE, OPTIONS" always;
+          add_header Access-Control-Allow-Headers $http_access_control_request_headers always;
+          add_header Access-Control-Max-Age 60 always;
+          add_header Vary Origin always;
+          return 204;
+        }
+        add_header Retry-After {{ $m.retryAfterSeconds | int }} always;
+        add_header Cache-Control "no-store" always;
+        add_header Access-Control-Allow-Origin $cors_origin always;
+        add_header Access-Control-Allow-Credentials "true" always;
+        add_header Vary Origin always;
+        return 503 '{"status":"maintenance"}\n';
+      }
+    }
+
+    # Probes only, never behind the ingress.
+    server {
+      listen 8082;
+      location / { access_log off; default_type text/plain; return 200 "ok\n"; }
+    }
+  }
+index.html: |
+  {{- $root.Files.Get "files/maintenance/index.html"
+      | replace "__FONT__" ($root.Files.Get "files/maintenance/dm-sans.woff2" | b64enc)
+      | replace "__LOGO__" ($root.Files.Get "files/maintenance/logo.svg" | trim)
+      | replace "__REFRESH__" ($m.retryAfterSeconds | int | toString)
+      | replace "__BACK_BY_EN__" $backBy.en
+      | replace "__BACK_BY_NL__" $backBy.nl
+      | nindent 2 }}
+{{- end -}}
+
+{{- if .Values.maintenance.enabled }}
+{{- $m := .Values.maintenance }}
+{{- $c := dict "root" . "component" "maintenance" }}
+---
+# While maintenance.enabled, the ingress sends api, dashboard and portal here (ingress.yaml):
+# the dashboard and portal hosts get the page, the API host a JSON 503. Every answer is a 503
+# with Retry-After, so the portal's outbox keeps the queued audio and tries again; a 403, 404
+# or 410 would make it drop the audio (drainOutbox.ts in Dembrane/echo).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dembrane-web-maintenance
+  labels:
+    {{- include "dw.labels" $c | nindent 4 }}
+data:
+  {{- include "dw.maintenanceData" . | nindent 2 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dembrane-web-maintenance
+  labels:
+    {{- include "dw.labels" $c | nindent 4 }}
+spec:
+  replicas: {{ $m.replicas }}
+  {{- include "dw.strategy" . | nindent 2 }}
+  selector:
+    matchLabels:
+      {{- include "dw.selector" $c | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "dw.labels" $c | nindent 8 }}
+      annotations:
+        checksum/config: {{ include "dw.maintenanceData" . | sha256sum | trunc 16 | quote }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 10
+      containers:
+        - name: nginx
+          image: {{ $m.image | quote }}
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: page
+              containerPort: 8080
+            - name: api
+              containerPort: 8081
+            - name: probe
+              containerPort: 8082
+          resources:
+            {{- toYaml $m.resources | nindent 12 }}
+          readinessProbe:
+            httpGet: { path: /, port: probe }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /, port: probe }
+            periodSeconds: 15
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+            - name: config
+              mountPath: /usr/share/maintenance/index.html
+              subPath: index.html
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: dembrane-web-maintenance
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dembrane-web-maintenance
+  labels:
+    {{- include "dw.labels" $c | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: page
+      port: 8080
+      targetPort: page
+      protocol: TCP
+    - name: api
+      port: 8081
+      targetPort: api
+      protocol: TCP
+  selector:
+    {{- include "dw.selector" $c | nindent 4 }}
+{{- end }}

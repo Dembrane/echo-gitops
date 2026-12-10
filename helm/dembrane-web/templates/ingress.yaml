@@ -36,9 +36,16 @@ spec:
             pathType: Prefix
             backend:
               service:
+                {{- if $.Values.maintenance.enabled }}
+                {{- /* maintenance.yaml: the page, or a JSON 503 on the API host. */}}
+                name: dembrane-web-maintenance
+                port:
+                  name: {{ ternary "api" "page" (eq $role "api") }}
+                {{- else }}
                 name: {{ printf "dembrane-web-%s" $role }}
                 port:
                   name: http
+                {{- end }}
     {{- end }}
 {{- end }}
 {{- if .Values.ingress.legacyDirectus.enabled }}

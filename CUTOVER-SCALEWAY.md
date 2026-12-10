@@ -38,8 +38,9 @@ go back only when Scaleway cannot serve customers and no fix is in sight.
 - **Stop.** Go back at stage 2 or 3 when the app on Scaleway does not pass the smoke test and
   one attempt does not find the cause, or when it has not passed by 04:00. At 04:00 the answer
   is going back, without a further attempt.
-- **Zero before one.** Whichever side starts, the other side shows no pods first
-  (`kubectl -n dembrane-web-prod get pods` on its own kubeconfig). On the way forward that is the
+- **Zero before one.** Whichever side starts, the other side shows no app pods first
+  (`kubectl -n dembrane-web-prod get pods` on its own kubeconfig; only `dembrane-web-maintenance`
+  may run). On the way forward that is the
   DigitalOcean workers before Scaleway's workers start.
 - **Silence the alerts of the side that stops.** The DigitalOcean Alertmanager pages for a
   stopped app all night; silence it before scaling down, and lift the silence when it runs again.
@@ -52,8 +53,9 @@ go back only when Scaleway cannot serve customers and no fix is in sight.
    ```sh
    export KUBECONFIG=~/.kube/scaleway-prod.yaml
    argocd --core app set dembrane-web-prod --sync-policy none
-   kubectl -n dembrane-web-prod scale deployment --all --replicas=0
-   kubectl -n dembrane-web-prod get pods   # must list none
+   # Everything but the maintenance page, which keeps answering while the app is stopped.
+   kubectl -n dembrane-web-prod scale deployment -l 'app.kubernetes.io/component!=maintenance' --replicas=0
+   kubectl -n dembrane-web-prod get pods   # must list only dembrane-web-maintenance, if on
    ```
 2. DNS (stage 3 only): `api`, `dashboard`, `portal`, `directus` and `grafana` under dembrane.com
    back to the DigitalOcean ingress address 206.189.240.151, TTL 60 s, with the same script as
@@ -74,13 +76,14 @@ go back only when Scaleway cannot serve customers and no fix is in sight.
    kubectl -n dembrane-web-prod get deploy,hpa
    curl -s https://api.dembrane.com/health
    ```
-4. Maintenance off as in the switch runbook, then the QA walk.
+4. Maintenance off (`scripts/maintenance.sh off do`), then the QA walk.
 
 ## Reverse copy (stage 4)
 
 Not rehearsed. The same tools as the forward copy, the other way:
 
-1. Stop writes on Scaleway: maintenance on, Scaleway's app to zero (Back up, step 1).
+1. Stop writes on Scaleway: maintenance on (`scripts/maintenance.sh on scaleway`), Scaleway's app
+   to zero (Back up, step 1).
 2. Dump the Scaleway database and restore it over the DigitalOcean one (replace, not merge:
    the DigitalOcean copy is the state of the switch night and Scaleway's is newer in every
    row). Then grants, sequences and row counts as in the forward copy.

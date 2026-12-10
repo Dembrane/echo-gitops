@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="__REFRESH__">
+<title>dembrane is moving</title>
+<style>
+@font-face {
+  font-family: "DM Sans Maintenance";
+  src: url(data:font/woff2;base64,__FONT__) format("woff2");
+  font-weight: 300 500;
+  font-display: swap;
+}
+:root { --parchment: #f6f4f1; --graphite: #2d2d2c; --blue: #4169e1; --hairline: #e6e3df; }
+* { box-sizing: border-box; }
+html { background: var(--parchment); }
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--graphite);
+  font-family: "DM Sans Maintenance", "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-feature-settings: "ss01", "ss02", "ss03", "ss04", "ss05", "ss06";
+  font-weight: 300;
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+main { max-width: 34rem; padding: 2.5rem 1.25rem 3rem; }
+header { margin-bottom: 3rem; }
+header svg { display: block; height: auto; }
+h1 { font-size: 1.75rem; font-weight: 400; line-height: 1.25; margin: 0 0 1.25rem; }
+p { margin: 0 0 1rem; }
+h1, p { text-wrap: pretty; }
+a { color: var(--blue); text-decoration: underline; text-underline-offset: 0.18em; }
+section + section { border-top: 1px solid var(--hairline); margin-top: 2rem; padding-top: 2rem; }
+.switch { display: none; margin-top: 2.5rem; font-size: 1rem; }
+.js section[hidden] { display: none; }
+.js section + section { border-top: 0; margin-top: 0; padding-top: 0; }
+.js .switch { display: block; }
+@media (min-width: 40rem) { main { padding: 5rem 3rem; } h1 { font-size: 2.25rem; } }
+</style>
+</head>
+<body>
+<main>
+<header>__LOGO__</header>
+<section lang="en">
+<h1>we're moving dembrane to a European cloud</h1>
+__BACK_BY_EN__
+<p>Recordings in progress are saved on your device and sent once we're back.</p>
+<p>Questions? <a href="mailto:privacy@dembrane.com">privacy@dembrane.com</a></p>
+<a class="switch" href="#nl" data-lang="nl">Nederlands</a>
+</section>
+<section lang="nl">
+<h1>we verhuizen dembrane naar een Europese cloud</h1>
+__BACK_BY_NL__
+<p>Opnames die bezig waren, blijven bewaard op je apparaat en worden verstuurd zodra we terug zijn.</p>
+<p>Vragen? <a href="mailto:privacy@dembrane.com">privacy@dembrane.com</a></p>
+<a class="switch" href="#en" data-lang="en">English</a>
+</section>
+</main>
+<script>
+(function () {
+  var titles = { en: "dembrane is moving", nl: "dembrane verhuist" };
+  var sections = document.querySelectorAll("section[lang]");
+  function show(lang) {
+    for (var i = 0; i < sections.length; i++) sections[i].hidden = sections[i].lang !== lang;
+    document.documentElement.lang = lang;
+    document.title = titles[lang];
+  }
+  var langs = navigator.languages || [navigator.language || "en"];
+  var start = location.hash === "#nl" || location.hash === "#en" ? location.hash.slice(1)
+    : (String(langs[0] || "").toLowerCase().indexOf("nl") === 0 ? "nl" : "en");
+  document.documentElement.className = "js";
+  show(start);
+  document.addEventListener("click", function (e) {
+    var lang = e.target.getAttribute && e.target.getAttribute("data-lang");
+    if (lang) { e.preventDefault(); show(lang); }
+  });
+})();
+</script>
+</body>
+</html>
