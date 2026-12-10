@@ -95,7 +95,9 @@ The hub has no public address. The operator box keeps a `kubectl port-forward` t
 `svc/argocd-server` running as the user unit `hub-argocd` and shares it on its tailnet only with
 `tailscale serve` (port 8450). Anyone on the tailnet can look without signing in (anonymous
 read-only); syncing, deleting or changing anything needs the admin login, password in
-`~/.config/dembrane-ops/argocd.env`.
+`~/.config/dembrane-ops/argocd.env`. Anonymous looking is for the tailnet only:
+`infra/scaleway-ops/addons/install.sh` refuses `INGRESS=1` while it is on or while no SSO is
+configured, and forces it off whenever it installs an ingress.
 
 What is on it: the app `hub`, whose tree shows each environment's Argo project and apps, and
 the apps themselves, `staging-echo` and `staging-addons` in the project `staging`. `staging-echo`

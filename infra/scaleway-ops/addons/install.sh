@@ -15,8 +15,25 @@ helm repo update >/dev/null
 
 # The ingress and certificates come with a public name for the hub (argocd.dembrane.com). Until
 # DNS points there, INGRESS stays unset and the hub has no load balancer to pay for.
+#
+# !!! A public hub must not let anyone look without signing in. argocd-values.yaml turns on
+# anonymous read-only browsing, which is safe only while the UI is reached through the operator
+# box's tailnet. With INGRESS=1 this script stops unless anonymous access is off in the values
+# and SSO is set up there (dex.enabled: true or an oidc.config); it never makes a public hub
+# with anonymous on.
 if [ "${INGRESS:-0}" = 1 ]; then
-  helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx --version 4.7.1 \
+  if grep -Eq '^[[:space:]]*users\.anonymous\.enabled:[[:space:]]*"?true' argocd-values.yaml; then
+    echo "refusing INGRESS=1: users.anonymous.enabled is true in argocd-values.yaml (tailnet only)" >&2
+    exit 1
+  fi
+  sso=0
+  grep -Eq '^[[:space:]]*oidc\.config:' argocd-values.yaml && sso=1
+  awk '/^dex:/{d=1;next} d&&/^[^[:space:]#]/{d=0} d&&/enabled:[[:space:]]*true/{f=1} END{exit !f}' argocd-values.yaml && sso=1
+  if [ "$sso" != 1 ]; then
+    echo "refusing INGRESS=1: no SSO (dex enabled or oidc.config) in argocd-values.yaml" >&2
+    exit 1
+  fi
+  helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx --version 4.15.1 \
     -n ingress-nginx --create-namespace -f ingress-nginx-values.yaml \
     --set controller.service.loadBalancerIP="$INGRESS_IP" --wait
 
@@ -29,7 +46,8 @@ helm upgrade --install sealed-secrets sealed-secrets/sealed-secrets --version 2.
 
 helm upgrade --install argocd argo/argo-cd --version 7.8.9 \
   -n argocd --create-namespace -f argocd-values.yaml \
-  --set server.ingress.enabled="$([ "${INGRESS:-0}" = 1 ] && echo true || echo false)" --wait
+  --set server.ingress.enabled="$([ "${INGRESS:-0}" = 1 ] && echo true || echo false)" \
+  $([ "${INGRESS:-0}" = 1 ] && echo '--set-string configs.cm.users\.anonymous\.enabled=false') --wait
 
 # Once, before the issuer can answer DNS-01 challenges (Cloudflare token, Zone:DNS:Edit on dembrane.com):
 #   kubectl --kubeconfig="$KUBECONFIG" -n cert-manager create secret generic cloudflare-dns-token \

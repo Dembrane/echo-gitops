@@ -13,7 +13,7 @@ helm repo add jetstack https://charts.jetstack.io >/dev/null
 helm repo add sealed-secrets https://bitnami.github.io/sealed-secrets >/dev/null
 helm repo update >/dev/null
 
-helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx --version 4.7.1 \
+helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx --version 4.15.1 \
   -n ingress-nginx --create-namespace -f ingress-nginx-values.yaml \
   --set controller.service.loadBalancerIP="$INGRESS_IP" --wait
 
