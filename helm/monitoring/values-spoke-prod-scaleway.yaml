@@ -1,0 +1,6 @@
+# Production workload spoke overlay on Scaleway (layered on values-prod.yaml + values-spoke-scaleway.yaml).
+prometheus:
+  externalLabels:
+    cluster: "dembrane-prod"
+    env: "prod"
+    cloud: "scaleway"

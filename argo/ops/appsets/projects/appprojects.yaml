@@ -1,0 +1,76 @@
+# Dedicated AppProjects for sliced hub ApplicationSets (avoid dumping workloads into project: default).
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform-workloads
+  namespace: argocd
+spec:
+  description: Core Dembrane platform workloads (prod and staging)
+  sourceRepos:
+    - https://github.com/Dembrane/echo-gitops.git
+  destinations:
+    - namespace: "dembrane-web-*"
+      server: "*"
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+    - group: scheduling.k8s.io
+      kind: PriorityClass
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: monitoring
+  namespace: argocd
+spec:
+  description: Hub Grafana/Alertmanager on dembrane-ops and Prometheus/Loki spokes on workload clusters
+  sourceRepos:
+    - https://github.com/Dembrane/echo-gitops.git
+  destinations:
+    - namespace: monitoring
+      server: "*"
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: cluster-addons
+  namespace: argocd
+spec:
+  description: Shared cluster-level add-ons (cert-manager issuers, ingress, sealed-secrets)
+  sourceRepos:
+    - https://github.com/Dembrane/echo-gitops.git
+  destinations:
+    - namespace: cert-manager
+      server: "*"
+    - namespace: ingress-nginx
+      server: "*"
+    - namespace: kube-system
+      server: "*"
+  clusterResourceWhitelist:
+    - group: cert-manager.io
+      kind: ClusterIssuer
+    - group: ""
+      kind: Namespace
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: pr-previews
+  namespace: argocd
+spec:
+  description: Ephemeral pull-request preview environments on designated preview clusters
+  sourceRepos:
+    - https://github.com/Dembrane/echo-gitops.git
+  destinations:
+    - namespace: "echo-preview-*"
+      server: "*"
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace

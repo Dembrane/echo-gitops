@@ -1,3 +1,4 @@
+{{- if ne (toString ((.Values.blackbox).enabled)) "false" }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -17,4 +18,4 @@ data:
           preferred_ip_protocol: "ip4"
           tls_config:
             insecure_skip_verify: true
-
+{{- end }}

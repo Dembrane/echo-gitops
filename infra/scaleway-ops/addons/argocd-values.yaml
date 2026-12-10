@@ -1,0 +1,111 @@
+# Declarative Helm values for hub Argo CD on dembrane-ops.
+# All cluster/app configuration lives in Git (argo/ops/); avoid manual UI parameter overrides.
+global:
+  domain: argocd.dembrane.com
+
+configs:
+  params:
+    # Terminate TLS at ingress-nginx with letsencrypt-prod.
+    server.insecure: true
+    # Keep ApplicationSet reconciliation responsive without overloading the hub.
+    applicationsetcontroller.reconcile.period: 3m
+    # Enable Server-Side Apply by default for large CRDs and cleaner diffs.
+    controller.diff.server.side: true
+  cm:
+    url: https://argocd.dembrane.com
+    application.resourceTrackingMethod: annotation
+    timeout.reconciliation: 180s
+    # Ignore status/managed fields noise; workloads declare fine-grained ignoreDifferences in Git.
+    resource.exclusions: |
+      - apiGroups:
+          - cilium.io
+        kinds:
+          - CiliumIdentity
+        clusters:
+          - "*"
+  rbac:
+    # Default read-only; grant admin/deploy via SSO groups once OIDC is wired.
+    policy.default: role:readonly
+
+controller:
+  metrics:
+    enabled: true
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1536Mi
+
+server:
+  metrics:
+    enabled: true
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hostname: argocd.dembrane.com
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      nginx.ingress.kubernetes.io/ssl-redirect: "true"
+      nginx.ingress.kubernetes.io/backend-protocol: HTTP
+    tls: true
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+repoServer:
+  metrics:
+    enabled: true
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+
+applicationSet:
+  enabled: true
+  metrics:
+    enabled: true
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 512Mi
+
+redis:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+dex:
+  enabled: true
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+notifications:
+  enabled: true
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi

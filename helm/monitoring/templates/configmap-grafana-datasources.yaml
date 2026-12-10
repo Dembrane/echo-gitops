@@ -1,3 +1,4 @@
+{{- if ne (toString ((.Values.grafana).enabled)) "false" }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -70,5 +71,6 @@ data:
         secureJsonData:
           privateKey: "$__env{GOOGLE_PRIVATE_KEY}"
         editable: false
+{{- end }}
 {{- end }}
 {{- end }}

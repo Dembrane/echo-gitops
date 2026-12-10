@@ -1,0 +1,52 @@
+# Shared spoke monitoring overlay for Scaleway workload clusters (layered on values-prod.yaml).
+# Runs local Prometheus, node-exporter, kube-state-metrics, and Loki/Promtail, while
+# remote-writing metrics to central Prometheus/Grafana on dembrane-ops. Local Grafana,
+# Alertmanager, Blackbox probes, and warning-digest are disabled to avoid duplicate paging.
+#
+# Requires SealedSecret prometheus-remote-write-credentials (key: password) in namespace monitoring.
+
+storage:
+  storageClassName: "scw-bssd"
+  prometheus:
+    size: "20Gi"
+  loki:
+    size: "40Gi"
+
+monitoring:
+  nodePool: null
+
+grafana:
+  enabled: false
+
+alerting:
+  enabled: false
+
+blackbox:
+  enabled: false
+
+warningDigest:
+  enabled: false
+
+ingress:
+  enabled: false
+
+prometheus:
+  retentionTime: "14d"
+  remoteWriteSecretName: "prometheus-remote-write-credentials"
+  remoteWrite:
+    - url: "https://prometheus-ingest.dembrane.com/api/v1/write"
+      remote_timeout: "30s"
+      basic_auth:
+        username: "spoke"
+        password_file: "/etc/prometheus/secrets/password"
+      queue_config:
+        max_shards: 10
+        capacity: 10000
+        max_samples_per_send: 2000
+  resources:
+    requests:
+      cpu: "250m"
+      memory: "512Mi"
+    limits:
+      cpu: "1000m"
+      memory: "1536Mi"

@@ -1,3 +1,4 @@
+{{- if ne (toString ((.Values.loki).enabled)) "false" }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -86,3 +87,4 @@ data:
 
     analytics:
       reporting_enabled: false
+{{- end }}

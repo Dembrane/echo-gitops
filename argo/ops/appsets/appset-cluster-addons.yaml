@@ -1,0 +1,49 @@
+# Slice 3: Shared cluster-level add-ons (ClusterIssuers and base platform manifests).
+# Opt-in per cluster via label dembrane.com/managed-addons=true so clusters can be
+# adopted gradually without disturbing bootstrap-managed add-ons.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: cluster-addons
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  syncPolicy:
+    preserveResourcesOnDeletion: true
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            dembrane.com/managed-addons: "true"
+  template:
+    metadata:
+      name: 'cluster-addons-{{ .name }}'
+      namespace: argocd
+      labels:
+        dembrane.com/slice: cluster-addons
+    spec:
+      project: cluster-addons
+      source:
+        repoURL: https://github.com/Dembrane/echo-gitops.git
+        targetRevision: HEAD
+        path: 'infra/scaleway-{{ index .metadata.labels "dembrane.com/env" }}/addons'
+        directory:
+          include: clusterissuer.yaml
+      destination:
+        server: '{{ .server }}'
+        namespace: cert-manager
+      syncPolicy:
+        automated:
+          prune: false
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m

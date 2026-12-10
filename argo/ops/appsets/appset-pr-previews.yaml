@@ -1,0 +1,72 @@
+# Slice 4: Ephemeral pull-request preview environments (future staging/preview cluster).
+#
+# Creates 0 Applications until a cluster is registered with dembrane.com/pr-previews=true
+# and a pull request on Dembrane/echo carries the "preview" label. Unlike prod/staging,
+# preserveResourcesOnDeletion is false so closing a PR automatically reaps its namespace.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: pr-previews
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  syncPolicy:
+    preserveResourcesOnDeletion: false
+  generators:
+    - matrix:
+        generators:
+          - clusters:
+              selector:
+                matchLabels:
+                  dembrane.com/pr-previews: "true"
+          - pullRequest:
+              requeueAfterSeconds: 180
+              github:
+                owner: Dembrane
+                repo: echo
+                labels:
+                  - preview
+                tokenRef:
+                  secretName: argocd-github-pr-token
+                  key: token
+  template:
+    metadata:
+      name: 'echo-preview-pr-{{ .number }}'
+      namespace: argocd
+      labels:
+        dembrane.com/slice: pr-previews
+        dembrane.com/pr: '{{ .number }}'
+    spec:
+      project: pr-previews
+      source:
+        repoURL: https://github.com/Dembrane/echo-gitops.git
+        targetRevision: HEAD
+        path: helm/dembrane-web
+        helm:
+          valueFiles:
+            - values-staging.yaml
+            - values-staging-scaleway.yaml
+          # Only immutable PR commit SHA and preview hostname are injected by the generator.
+          parameters:
+            - name: image.tag
+              value: '{{ .head_sha }}'
+            - name: ingress.hostPrefix
+              value: 'pr-{{ .number }}'
+      destination:
+        server: '{{ .server }}'
+        namespace: 'echo-preview-pr-{{ .number }}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+        retry:
+          limit: 3
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 2m

@@ -1,3 +1,4 @@
+{{- if ne (toString ((.Values.blackbox).enabled)) "false" }}
 apiVersion: v1
 kind: Service
 metadata:
@@ -12,4 +13,4 @@ spec:
     - name: http
       port: 9115
       targetPort: 9115
-
+{{- end }}

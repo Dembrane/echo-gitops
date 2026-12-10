@@ -1,3 +1,4 @@
+{{- if ne (toString ((.Values.blackbox).enabled)) "false" }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -38,4 +39,4 @@ spec:
         - name: config
           configMap:
             name: blackbox-exporter-config
-
+{{- end }}

@@ -1,3 +1,4 @@
+{{- if ne (toString ((.Values.promtail).enabled)) "false" }}
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
@@ -69,3 +70,4 @@ spec:
         - name: pods
           hostPath:
             path: /var/log/pods 
+{{- end }}

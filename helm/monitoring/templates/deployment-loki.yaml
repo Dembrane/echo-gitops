@@ -1,3 +1,4 @@
+{{- if ne (toString ((.Values.loki).enabled)) "false" }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -59,3 +60,4 @@ spec:
         - name: storage
           persistentVolumeClaim:
             claimName: loki-data
+{{- end }}

@@ -8,11 +8,24 @@ data:
     global:
       scrape_interval: 15s
       evaluation_interval: 15s
+{{- with .Values.prometheus.externalLabels }}
+      external_labels:
+{{- range $k, $v := . }}
+        {{ $k }}: {{ $v | quote }}
+{{- end }}
+{{- end }}
+{{- with .Values.prometheus.remoteWrite }}
+
+    remote_write:
+{{- toYaml . | nindent 6 }}
+{{- end }}
+{{- if ne (toString ((.Values.alerting).enabled)) "false" }}
 
     alerting:
       alertmanagers:
         - static_configs:
             - targets: ['alertmanager.monitoring.svc:9093']
+{{- end }}
 
     # Load rules once and periodically evaluate them
     rule_files:
@@ -208,6 +221,7 @@ data:
             action: keep
             regex: metrics
 
+{{- if ne (toString ((.Values.blackbox).enabled)) "false" }}
       # Blackbox HTTP checks
       - job_name: 'blackbox_http'
         metrics_path: /probe
@@ -229,6 +243,7 @@ data:
             target_label: instance
           - target_label: __address__
             replacement: blackbox-exporter.monitoring.svc:9115
+{{- end }}
 
   node-alerts.yml: |
     groups:
