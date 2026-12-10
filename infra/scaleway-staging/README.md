@@ -32,7 +32,7 @@ It writes `~/.kube/scaleway-staging.yaml` and, in `~/.config/dembrane-staging/`,
    `secrets/dembrane-web-eu-secrets.keys.md`, without the mail key: staging sends no email.
 4. Register the cluster on the hub: a service account `argocd-manager` bound to cluster-admin
    with a token Secret, then a Secret `cluster-dembrane-staging` in `argocd` on the hub
-   (labels in `argo/ops/README.md`).
+   (`argo/ops/README.md`, "Environments on the hub").
 
 ## The data
 

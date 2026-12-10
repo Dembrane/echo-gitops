@@ -7,7 +7,7 @@ completely separate from `infra/scaleway-prod/`.
 
 It runs:
 - **Hub Argo CD** (`argocd.dembrane.com`) managing workload clusters (`dembrane-prod`, future
-  `dembrane-staging`, and PR previews) via sliced ApplicationSets in `argo/ops/`.
+  `dembrane-staging`, and PR previews) through the app of apps in `argo/ops/`.
 - **Central Grafana + Alertmanager + Prometheus remote-write receiver + Blackbox probes**
   (`grafana.dembrane.com`, `prometheus-ingest.dembrane.com`), so if production goes down,
   observability, alerting, and deployment control stay up.
@@ -58,17 +58,10 @@ Outputs are written to `~/.kube/scaleway-ops.yaml` and `~/.config/dembrane-ops/i
 ```
 
 Then:
-1. Create the Cloudflare DNS-01 secret in `cert-manager` (`cloudflare-dns-token`).
-2. Point DNS for `argocd.dembrane.com`, `prometheus-ingest.dembrane.com` (and later
-   `grafana.dembrane.com`, once central Grafana is verified) to `terraform output -raw ingress_ip`.
-3. Register workload clusters with hub Argo CD and add cluster labels used by the ApplicationSets:
-   ```sh
-   # Example for dembrane-prod (after tonight's cutover has settled):
-   argocd cluster add <prod-context> \
-     --name dembrane-prod \
-     --label dembrane.com/env=prod \
-     --label dembrane.com/role=workload \
-     --label dembrane.com/cloud=scaleway
-   ```
-   Wait to apply `argo/ops/root.yaml` until the workload cluster secrets are sealed and
-   `helm/dembrane-web` is consolidated onto `main`.
+1. Register each workload cluster: a `cluster` Secret in `argocd` named after the cluster
+   (`infra/scaleway-staging/README.md` shows how staging was added), and a folder for its
+   environment under `argo/ops/environments/` (`argo/ops/README.md`).
+2. Apply the app of apps once: `kubectl apply -f argo/ops/root.yaml`.
+3. The UI is shared on the operator box's tailnet (`argo/ops/README.md`, "The UI"). A public
+   `argocd.dembrane.com` needs `INGRESS=1 ./addons/install.sh`, the Cloudflare DNS-01 secret in
+   `cert-manager` (`cloudflare-dns-token`), DNS to `terraform output -raw ingress_ip`, and SSO.

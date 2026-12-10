@@ -1,0 +1,24 @@
+# The cluster add-ons the hub keeps in place on staging: today the HTTP-01 ClusterIssuer.
+# ingress-nginx, cert-manager and Sealed Secrets come from infra/scaleway-staging/addons/install.sh.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: staging-addons
+  namespace: argocd
+spec:
+  project: staging
+  source:
+    repoURL: https://github.com/Dembrane/echo-gitops.git
+    targetRevision: HEAD
+    path: infra/scaleway-staging/addons
+    directory:
+      include: clusterissuer.yaml
+  destination:
+    name: dembrane-staging
+    namespace: cert-manager
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

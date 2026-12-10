@@ -1,0 +1,53 @@
+# The app (Dembrane/echo, chart helm/dembrane-web) on staging. Dembrane/echo's CI writes
+# global.imageTag into values-staging.yaml after each push to main; this app syncs it by itself.
+# No resources finalizer: deleting this Application never deletes what runs on staging.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: staging-echo
+  namespace: argocd
+  annotations:
+    link.argocd.argoproj.io/dashboard: https://dashboard.staging.dembrane.com
+    link.argocd.argoproj.io/portal: https://portal.staging.dembrane.com
+    link.argocd.argoproj.io/api-health: https://api.staging.dembrane.com/api/health
+    # Production's Grafana: staging's metrics are not in any Grafana yet.
+    link.argocd.argoproj.io/grafana-production: https://grafana.dembrane.com
+    link.argocd.argoproj.io/scaleway-bucket: https://console.scaleway.com/object-storage/buckets/nl-ams/dembrane-staging-uploads/files
+    link.argocd.argoproj.io/scaleway-databases: https://console.scaleway.com/rdb/instances
+spec:
+  project: staging
+  sources:
+    - repoURL: https://github.com/Dembrane/echo-gitops.git
+      targetRevision: HEAD
+      path: helm/dembrane-web
+      helm:
+        releaseName: dembrane-web-staging
+        valueFiles:
+          - values-staging.yaml
+    # Staging's secrets, sealed for the staging cluster's own controller.
+    - repoURL: https://github.com/Dembrane/echo-gitops.git
+      targetRevision: HEAD
+      path: secrets/scaleway-staging/dembrane-web
+  destination:
+    name: dembrane-staging
+    namespace: dembrane-web-staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - RespectIgnoreDifferences=true
+      - ServerSideApply=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+  # HPAs own replica counts; keep selfHeal from reverting scale-ups.
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jqPathExpressions:
+        - .spec.replicas

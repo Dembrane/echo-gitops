@@ -75,20 +75,19 @@ about 575 a month. Staging's model calls are billed to the staging project but s
 organisation's rate limits with production, so staging holds Whisper to 60 audio seconds a
 minute.
 
-## Cluster labels
+## Environments on the hub
 
-| Label or annotation | Values | Used by |
-|---|---|---|
-| `dembrane.com/role` | `workload` | `platform-workloads`, which makes `<env>-echo` |
-| `dembrane.com/env` | `staging`, `prod` | app name, namespace, values file |
-| `dembrane.com/cloud` | `scaleway` | `values-<env>-<cloud>.yaml`, `secrets/<cloud>-<env>/` |
-| `dembrane.com/auto-sync` | `"true"` | automated sync (staging only) |
-| `dembrane.com/managed-addons` | `"true"` | `cluster-addons`, which makes `<env>-addons` (the ClusterIssuer) |
-| annotation `dembrane.com/gitops-revision` | a branch | tries a branch on that cluster; unset, or no annotations at all, is main |
+`argo/ops/root.yaml` is the app of apps, the Application `hub`. It reads
+`argo/ops/environments/`: one folder per environment with its Argo project (`project.yaml`, which
+may deploy only to that environment's cluster) and its apps, named `<env>-<app>`. Staging has
+`staging-echo` (the chart with `values-staging.yaml` and the sealed secrets, synced by itself) and
+`staging-addons` (the ClusterIssuer). Adding an environment is a new folder; production's apps
+will not sync by themselves.
 
-A spoke is registered with a `cluster` Secret in namespace `argocd` on the hub, made from a
-service account `argocd-manager` (cluster-admin) on the spoke; see
-`infra/scaleway-staging/README.md`.
+A cluster is registered with a `cluster` Secret in namespace `argocd` on the hub, named after the
+cluster (`dembrane-staging`) and made from a service account `argocd-manager` (cluster-admin) on
+that cluster; see `infra/scaleway-staging/README.md`. The apps name their cluster, never its
+address.
 
 ## The UI
 
@@ -98,10 +97,10 @@ The hub has no public address. The operator box keeps a `kubectl port-forward` t
 read-only); syncing, deleting or changing anything needs the admin login, password in
 `~/.config/dembrane-ops/argocd.env`.
 
-What is on it: the app `hub` (the app of apps, Argo project `hub`), whose tree shows each
-ApplicationSet and under it the apps it makes; and per environment an Argo project holding
-`<env>-echo` and `<env>-addons`. Each `<env>-echo` links to its dashboard, portal, API health,
-Grafana and the Scaleway console pages for its bucket and databases.
+What is on it: the app `hub`, whose tree shows each environment's Argo project and apps, and
+the apps themselves, `staging-echo` and `staging-addons` in the project `staging`. `staging-echo`
+links to the dashboard, portal, API health, production's Grafana and the Scaleway console pages
+for the staging bucket and databases.
 
 ## What is left to move production under the hub
 
@@ -111,10 +110,11 @@ Grafana and the Scaleway console pages for its bucket and databases.
    `prod-v3`, and move its two sealed secrets (app and registry pull) to
    `secrets/scaleway-prod/dembrane-web/`. They are sealed for production's own controller and
    move as they are. Set `GITOPS_PROD_BRANCH=main` in echo.
-3. Register the production cluster on the hub with `role=workload`, `env=prod`,
-   `cloud=scaleway` and no `auto-sync`. Add an Argo project `prod` limited to that cluster. Before the hub's `prod-echo` syncs, delete the
-   production cluster's own Application without cascading
+3. Register the production cluster on the hub (Secret named `dembrane-prod`) and add
+   `argo/ops/environments/prod/`: a project limited to that cluster and `prod-echo` without
+   automated sync. Before `prod-echo` first syncs, delete the production cluster's own
+   Application without cascading
    (`argocd --core app delete dembrane-web-prod --cascade=false`), so two Argo CDs never manage
    the same objects. Every production sync stays manual.
-4. Monitoring: seal its secrets for the hub and add `appset-monitoring.yaml` to the root's
-   `include`. Then `argocd.dembrane.com` (ingress, certificate, SSO) once DNS may change.
+4. Monitoring: seal its secrets for the hub and move `argo/ops/appsets/appset-monitoring.yaml`
+   into `argo/ops/environments/` (PR previews likewise with `appset-pr-previews.yaml`). Then `argocd.dembrane.com` (ingress, certificate, SSO) once DNS may change.

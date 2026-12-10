@@ -1,6 +1,4 @@
-# One Argo project per environment: each holds that environment's apps and can only deploy to
-# that environment's cluster. The hub's own project (the app of apps) is in argo/ops/root.yaml.
-# Production gets its project when its cluster joins the hub.
+# Staging's Argo project: its apps may deploy only to the cluster dembrane-staging.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
