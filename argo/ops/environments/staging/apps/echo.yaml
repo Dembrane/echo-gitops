@@ -8,6 +8,10 @@ kind: Application
 metadata:
   name: staging-echo
   namespace: argocd
+  annotations:
+    # Compared client-side, as it is applied (and as production's Argo CD compares): the hub's
+    # server-side diff kept the sealed secrets OutOfSync, so self-heal re-ran the deploy hooks.
+    argocd.argoproj.io/compare-options: ServerSideDiff=false
 spec:
   project: staging
   sources:
