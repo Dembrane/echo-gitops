@@ -41,8 +41,10 @@ controller:
 server:
   metrics:
     enabled: true
+  # Off until argocd.dembrane.com points at the ops load balancer; until then the UI is reached
+  # with `kubectl port-forward` (README). install.sh turns it on with INGRESS=1.
   ingress:
-    enabled: true
+    enabled: false
     ingressClassName: nginx
     hostname: argocd.dembrane.com
     annotations:
@@ -90,8 +92,9 @@ redis:
       cpu: 200m
       memory: 256Mi
 
+# No SSO yet: the admin password is the only login. Dex comes with OIDC.
 dex:
-  enabled: true
+  enabled: false
   resources:
     requests:
       cpu: 25m
@@ -101,7 +104,7 @@ dex:
       memory: 128Mi
 
 notifications:
-  enabled: true
+  enabled: false
   resources:
     requests:
       cpu: 25m

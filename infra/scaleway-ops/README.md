@@ -1,7 +1,7 @@
 # infra/scaleway-ops/
 
 Terraform for the Scaleway Operations cluster (`dembrane-ops`, `nl-ams`). It has its own
-Scaleway project (`dembrane-ops`, created by `infra/scaleway-org/`), its own remote state
+Scaleway project (`dembrane-ops`, created by `infra/scaleway-operators/`), its own remote state
 (bucket `dembrane-ops-tfstate`, key `ops/terraform.tfstate`), and its own VPC/private network,
 completely separate from `infra/scaleway-prod/`.
 
@@ -28,28 +28,18 @@ avoids colliding with production's `PRO2-XS` quota.
 
 ## Prerequisites
 
-1. Create the `dembrane-ops` project and `dembrane-ops-operator` identity in `infra/scaleway-org/`:
-   ```sh
-   cd ../scaleway-org
-   terraform init
-   terraform plan -out=/tmp/dembrane-org.tfplan
-   terraform apply /tmp/dembrane-org.tfplan
-   # Then enable operator rights once approved:
-   terraform plan -var ops_operator_rights_enabled=true -out=/tmp/dembrane-org-rights.tfplan
-   terraform apply /tmp/dembrane-org-rights.tfplan
-   ```
-2. Bootstrap the remote state bucket:
-   ```sh
-   set -a; source ~/.config/dembrane-org/ops-operator.env; set +a
-   STATE_BUCKET=dembrane-ops-tfstate ../scaleway/bootstrap-state.sh
-   ```
+The `dembrane-ops` project, its operator key and the state bucket already exist (10 Dec 2026).
+The project and the operator are in `infra/scaleway-operators/` (its own state, applied with the
+organisation key `eu-dembrane-operator`), which writes the key to
+`~/.config/dembrane-ops/operator.env`. The state bucket `dembrane-ops-tfstate` (fr-par,
+versioned) was made once with `scw object bucket create`.
 
 ## Plan and apply
 
 Always write plan files to `/tmp` (never inside this public repository):
 
 ```sh
-set -a; source ~/.config/dembrane-org/ops-operator.env; set +a
+set -a; source ~/.config/dembrane-ops/operator.env; set +a
 export AWS_ACCESS_KEY_ID=$SCW_ACCESS_KEY AWS_SECRET_ACCESS_KEY=$SCW_SECRET_KEY
 export TF_VAR_project_id=$SCW_DEFAULT_PROJECT_ID
 

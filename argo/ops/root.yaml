@@ -1,6 +1,8 @@
 # Hub Argo CD root bootstrap Application on dembrane-ops.
-# Apply once manually on ~/.kube/scaleway-ops.yaml after addons/install.sh and cluster registration:
+# Apply once by hand on ~/.kube/scaleway-ops.yaml after addons/install.sh and cluster registration:
 #   kubectl --kubeconfig="$HOME/.kube/scaleway-ops.yaml" apply -f argo/ops/root.yaml
+# To try a branch of this repository on the hub before it merges, patch spec.source.targetRevision
+# to the branch and annotate the staging cluster (argo/ops/README.md).
 #
 # Points at HEAD on main (never a branch-per-environment). prune is intentionally false so
 # removing a file here never cascades into deleting live ApplicationSets or workloads.
@@ -19,6 +21,9 @@ spec:
     path: argo/ops/appsets
     directory:
       recurse: true
+      # Only the slices that are ready. Monitoring and PR previews join once their secrets and
+      # clusters exist (argo/ops/README.md, "What is left").
+      include: '{appset-platform-workloads.yaml,appset-cluster-addons.yaml,projects/*.yaml}'
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
