@@ -3,6 +3,12 @@ controller:
   # No raw nginx config from Ingress annotations: nothing here needs it, and it is how an
   # Ingress author would take over the controller.
   allowSnippetAnnotations: false
+  # The admission webhook's certificate comes from cert-manager instead of the chart's two
+  # install jobs: Argo CD loops on those jobs' cluster-wide hook objects and never finishes a
+  # sync.
+  admissionWebhooks:
+    certManager:
+      enabled: true
   config:
     # The load balancer sends each visitor's address in a PROXY protocol v2 header (annotation
     # below); nginx reads it, so the app sees real addresses and its per-address limits work.
