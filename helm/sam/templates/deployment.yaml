@@ -1,0 +1,155 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "sam.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "sam.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  # Recreate: /state holds SQLite databases on an RWO volume and Slack Socket Mode must not run two active instances on one state dir.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "sam.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "sam.selectorLabels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      automountServiceAccountToken: true
+      {{- if eq .Values.sandbox.procMount "Unmasked" }}
+      hostUsers: false
+      {{- end }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      {{- if .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- range .Values.imagePullSecrets }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      securityContext:
+        {{- if .Values.sandbox.rootInUserNamespace }}
+        # Root only inside the pod's own user namespace (hostUsers: false): nobody on the node.
+        runAsNonRoot: false
+        runAsUser: 0
+        runAsGroup: 0
+        {{- else }}
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        {{- end }}
+        fsGroup: 1000
+        {{- if .Values.sandbox.unconfinedSeccomp }}
+        seccompProfile:
+          type: Unconfined
+        {{- end }}
+        {{- if .Values.sandbox.unconfinedAppArmor }}
+        appArmorProfile:
+          type: Unconfined
+        {{- end }}
+      containers:
+        - name: sam
+          image: {{ printf "%s:%s" .Values.image.repository .Values.image.tag | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            {{- if .Values.sandbox.procMount }}
+            procMount: {{ .Values.sandbox.procMount }}
+            {{- end }}
+            capabilities:
+              drop:
+                - ALL
+              {{- if .Values.sandbox.rootInUserNamespace }}
+              # What bwrap needs to build the sandbox; it drops them all for the program it runs.
+              add: [SYS_ADMIN, NET_ADMIN, SETUID, SETGID, SYS_CHROOT]
+              {{- end }}
+          ports:
+            - name: health
+              containerPort: {{ .Values.ports.health }}
+              protocol: TCP
+            {{- if .Values.inbox.enabled }}
+            - name: inbox
+              containerPort: {{ .Values.ports.inbox }}
+              protocol: TCP
+            {{- end }}
+          env:
+            {{- range $key, $val := .Values.env }}
+            - name: {{ $key }}
+              value: {{ $val | quote }}
+            {{- end }}
+            {{- if .Values.productionWrites }}
+            - name: AGENT_PRODUCTION_WRITES
+              value: "on"
+            {{- end }}
+            {{- if .Values.inbox.enabled }}
+            - name: AGENT_INBOX_PORT
+              value: {{ .Values.ports.inbox | quote }}
+            - name: AGENT_INBOX_SENDER
+              value: {{ .Values.inbox.sender | quote }}
+            - name: AGENT_INBOX_SECRET_NAME
+              value: {{ .Values.inbox.secretName | quote }}
+            {{- end }}
+          volumeMounts:
+            - name: state
+              mountPath: /state
+            - name: tmp
+              mountPath: /tmp
+            - name: sam-secrets
+              mountPath: /secrets/env
+              readOnly: true
+            - name: sam-echo-reader
+              mountPath: /secrets/echo
+              readOnly: true
+            - name: sam-people
+              mountPath: /secrets/people
+              readOnly: true
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: health
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+      volumes:
+        - name: state
+          {{- if .Values.storage.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "sam.fullname" . }}-state
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: tmp
+          emptyDir: {}
+        - name: sam-secrets
+          secret:
+            secretName: {{ .Values.secrets.envSecretName }}
+            defaultMode: 0400
+        - name: sam-echo-reader
+          secret:
+            secretName: {{ .Values.secrets.echoReaderSecretName }}
+            defaultMode: 0400
+        - name: sam-people
+          secret:
+            secretName: {{ .Values.secrets.peopleSecretName }}
+            defaultMode: 0400

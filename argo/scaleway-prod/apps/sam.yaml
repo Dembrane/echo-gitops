@@ -1,0 +1,27 @@
+# For the production cluster on Scaleway only (kubeconfig ~/.kube/scaleway-prod.yaml).
+#
+# Automated sync is OFF so a merge or image bump never cuts active Slack sessions mid-thread.
+# Sync by hand during a quiet window after sealing the four secrets in namespace sam
+# (secrets/scaleway-prod/seal-sam.sh).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sam-prod
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/dembrane/echo-gitops.git
+    targetRevision: main
+    path: helm/sam
+    helm:
+      valueFiles:
+        - values.yaml
+        - values-prod-scaleway.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sam
+  syncPolicy:
+    # automated: { prune: true, selfHeal: true }   # keep manual: a rollout restarts Socket Mode
+    syncOptions:
+      - CreateNamespace=true

@@ -1,0 +1,56 @@
+{{- if .Values.rbac.enabled }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.serviceAccount.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "sam.labels" . | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sam-reader-proxy
+  namespace: {{ .Values.rbac.monitoringNamespace }}
+  labels:
+    {{- include "sam.labels" . | nindent 4 }}
+rules:
+  # GET only on Loki and Prometheus service proxies; no writes, no secret reads.
+  - apiGroups: [""]
+    resources: ["services/proxy"]
+    resourceNames: ["loki:3100", "prometheus:9090"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sam-reader-proxy
+  namespace: {{ .Values.rbac.monitoringNamespace }}
+  labels:
+    {{- include "sam.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: sam-reader-proxy
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.serviceAccount.name }}
+    namespace: {{ .Release.Namespace }}
+---
+# Built-in view role covers pods, deployments and events without secrets, scoped to the web namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sam-reader-view
+  namespace: {{ .Values.rbac.webNamespace }}
+  labels:
+    {{- include "sam.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.serviceAccount.name }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}

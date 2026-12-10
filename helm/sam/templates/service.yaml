@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "sam.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "sam.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "sam.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: health
+      port: {{ .Values.ports.health }}
+      targetPort: health
+      protocol: TCP
+    {{- if .Values.inbox.enabled }}
+    - name: inbox
+      port: {{ .Values.ports.inbox }}
+      targetPort: inbox
+      protocol: TCP
+    {{- end }}
