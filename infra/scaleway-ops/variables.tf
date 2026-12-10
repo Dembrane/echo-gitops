@@ -15,8 +15,8 @@ variable "zone" {
 
 variable "k8s_version" {
   type        = string
-  description = "Full Kapsule Kubernetes version (matches infra/scaleway-prod)."
-  default     = "1.36.6"
+  description = "Kapsule minor version: automatic patch upgrades need a minor-only version (production pins 1.36.6 while its upgrades are off)."
+  default     = "1.36"
 }
 
 variable "node_type" {

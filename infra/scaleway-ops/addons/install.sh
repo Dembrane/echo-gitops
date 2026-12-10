@@ -13,23 +13,28 @@ helm repo add sealed-secrets https://bitnami.github.io/sealed-secrets >/dev/null
 helm repo add argo https://argoproj.github.io/argo-helm >/dev/null
 helm repo update >/dev/null
 
-helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx --version 4.7.1 \
-  -n ingress-nginx --create-namespace -f ingress-nginx-values.yaml \
-  --set controller.service.loadBalancerIP="$INGRESS_IP" --wait
+# The ingress and certificates come with a public name for the hub (argocd.dembrane.com). Until
+# DNS points there, INGRESS stays unset and the hub has no load balancer to pay for.
+if [ "${INGRESS:-0}" = 1 ]; then
+  helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx --version 4.7.1 \
+    -n ingress-nginx --create-namespace -f ingress-nginx-values.yaml \
+    --set controller.service.loadBalancerIP="$INGRESS_IP" --wait
 
-helm upgrade --install cert-manager jetstack/cert-manager --version 1.13.1 \
-  -n cert-manager --create-namespace --set installCRDs=true --wait
+  helm upgrade --install cert-manager jetstack/cert-manager --version 1.13.1 \
+    -n cert-manager --create-namespace --set installCRDs=true --wait
+fi
 
 helm upgrade --install sealed-secrets sealed-secrets/sealed-secrets --version 2.17.1 \
   -n kube-system --wait
 
 helm upgrade --install argocd argo/argo-cd --version 7.8.9 \
-  -n argocd --create-namespace -f argocd-values.yaml --wait
+  -n argocd --create-namespace -f argocd-values.yaml \
+  --set server.ingress.enabled="$([ "${INGRESS:-0}" = 1 ] && echo true || echo false)" --wait
 
 # Once, before the issuer can answer DNS-01 challenges (Cloudflare token, Zone:DNS:Edit on dembrane.com):
 #   kubectl --kubeconfig="$KUBECONFIG" -n cert-manager create secret generic cloudflare-dns-token \
 #     --from-literal=api-token=...
-kubectl apply -f clusterissuer.yaml
+if [ "${INGRESS:-0}" = 1 ]; then kubectl apply -f clusterissuer.yaml; fi
 
 cat <<'EOF'
 

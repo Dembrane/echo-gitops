@@ -27,7 +27,7 @@ spec:
       project: cluster-addons
       source:
         repoURL: https://github.com/Dembrane/echo-gitops.git
-        targetRevision: HEAD
+        targetRevision: '{{ get .metadata.annotations "dembrane.com/gitops-revision" | default "HEAD" }}'
         path: 'infra/scaleway-{{ index .metadata.labels "dembrane.com/env" }}/addons'
         directory:
           include: clusterissuer.yaml

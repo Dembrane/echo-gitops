@@ -1,0 +1,16 @@
+# HTTP-01: the staging names point straight at this cluster's load balancer, so Let's Encrypt
+# reaches the challenge over plain HTTP and the cluster needs no DNS token.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-http01
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    email: admin@dembrane.com
+    privateKeySecretRef:
+      name: letsencrypt-http01
+    solvers:
+      - http01:
+          ingress:
+            ingressClassName: nginx

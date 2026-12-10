@@ -1,0 +1,159 @@
+# dembrane v3 staging on Scaleway (cluster dembrane-staging, nl-ams-1), namespace
+# dembrane-web-staging. The hub Argo CD on dembrane-ops renders it through the platform-workloads
+# ApplicationSet (argo/ops/appsets) and syncs it by itself.
+#
+# Production's shape at the smallest sizes, modelled on values-eu-prod.yaml: a full environment
+# of its own that layers on nothing but values.yaml. APP_ENV=staging picks echo's staging
+# defaults (packages/config/environments/staging.ts); everything below overrides them.
+#
+# Staging reaches nobody outside the team: no mail key (an email is logged, not sent), no
+# Mollie key, webhooks, Slack, sam and analytics off. Models are Scaleway's, shared with
+# production's rate limits, so Whisper is held to a trickle.
+#
+# Secrets: never in this file. The Secret dembrane-web-staging-secrets is sealed for the staging
+# cluster (secrets/scaleway-staging/), keys as in secrets/dembrane-web-eu-secrets.keys.md.
+
+global:
+  # The Dembrane/echo commit staging runs. Dembrane/echo's platform.yml (60-deploy-staging)
+  # rewrites this line after it pushes that commit's images; Argo CD rolls it out.
+  imageTag: ""
+  # build-images.sh names images <registry>/<app>, without production's prefix. A release
+  # copies them by digest to rg.nl-ams.scw.cloud/dembrane-prod/dembrane-web-<app>.
+  registry: rg.nl-ams.scw.cloud/dembrane-staging
+  imagePrefix: ""
+  imagePullSecrets:
+    - scw-registry-secret
+
+appEnv: staging
+
+secretName: dembrane-web-staging-secrets
+
+# A missing key leaves the feature off. Not listed, so never read: SCALEWAY_MAIL_SECRET_KEY,
+# SENDGRID_API_KEY, MOLLIE_API_KEY, AUTH_GOOGLE_*, the support webhook, Slack, account events
+# and sam's inbox secret.
+optionalSecretKeys:
+  - LLM_API_KEY
+
+secretFiles:
+  gcpServiceAccountKey: null
+  databaseCaKey: DATABASE_CA_CERT
+
+env:
+  API_PUBLIC_URL: https://api.staging.dembrane.com
+  DASHBOARD_URL: https://dashboard.staging.dembrane.com
+  PORTAL_URL: https://portal.staging.dembrane.com
+  AUTH_COOKIE_DOMAIN: staging.dembrane.com
+  AUTH_COOKIE_PREFIX: dembrane-staging
+
+  FILES_S3_ENDPOINT: https://s3.nl-ams.scw.cloud
+  FILES_S3_BUCKET: dembrane-staging-uploads
+  FILES_S3_REGION: nl-ams
+  STORAGE_S3_ENDPOINT: https://s3.nl-ams.scw.cloud
+  STORAGE_S3_BUCKET: dembrane-staging-uploads
+  STORAGE_S3_REGION: nl-ams
+  WEB_STORAGE_ORIGINS: https://s3.nl-ams.scw.cloud
+
+  # Per API pod pool + 4; per worker pool + queue pool + 4. The smallest database node allows 100.
+  DATABASE_POOL_MAX: "5"
+  DATABASE_QUEUE_POOL_MAX: "3"
+
+  # Models: Scaleway Generative APIs, billed to the staging project. Same models as production.
+  LLM_PROVIDER: openai-compatible
+  LLM_BASE_URL: https://api.scaleway.ai/c06d5cc2-d2b9-4d87-a646-3964191d769d/v1
+  LLM_COMPAT_TEXT_FAST: deepseek-v4.1-flash-1017,glm-5.3
+  LLM_COMPAT_MULTI_MODAL_FAST: deepseek-v4.1-flash-1017,glm-5.3
+  LLM_COMPAT_MULTI_MODAL_PRO: glm-5.3
+  LLM_SCALEWAY_FAST_MODELS: deepseek-v4.1-flash-1017,glm-5.3,qwen3.5-397b-a17b,mistral-medium-3.5-128b
+  LLM_COMPAT_EMBEDDING_MODEL: qwen3-embedding-8b
+  EMBEDDING_DIMENSIONS: "768"
+  TRANSCRIPTION_PROFILE: dembrane-26-10-whisper-eu
+  # Production's four workers take the organisation's whole Whisper limit (3600 audio seconds a
+  # minute). Staging keeps to one minute of audio a minute, enough to try a recording.
+  LLM_WHISPER_SECONDS_PER_MINUTE: "60"
+  LLM_MAX_OUTPUT_TOKENS: "16384"
+  LLM_REASONING_EFFORT: low
+  LLM_SEARCH_GROUNDING: "false"
+
+  # No mail key in the secret: every email is logged and none is sent.
+  MAIL_PROVIDER: scaleway
+  SCALEWAY_MAIL_REGION: fr-par
+  EMAIL_FROM: do-not-reply@staging.dembrane.com
+
+  WEB_ANALYTICS: "false"
+  ENABLE_WEBHOOKS: "false"
+  BILLING_CUSTOMER_JOBS: "off"
+  # echo's staging default sends the offer flow to sam; off here.
+  ACCOUNTS_OFFER_MESSAGES: "false"
+  ACCOUNTS_DEMO_FEEDBACK_URL: https://portal.staging.dembrane.com/
+
+  MEDIA_AUTH: none
+
+api:
+  replicas: 1
+  hpa:
+    enabled: false
+  pdb:
+    minAvailable: 0
+  resources:
+    requests: { cpu: 200m, memory: 384Mi }
+    limits: { cpu: "1", memory: 1Gi }
+
+worker:
+  replicas: 1
+  pdb:
+    minAvailable: 0
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { cpu: "1", memory: 2Gi }
+  nodeSelector: {}
+  spreadAcrossNodes: false
+
+media:
+  replicas: 1
+  hpa:
+    enabled: false
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "2", memory: 2Gi }
+
+web:
+  env:
+    API_PUBLIC_URL: https://api.staging.dembrane.com
+    DASHBOARD_URL: https://dashboard.staging.dembrane.com
+    PORTAL_URL: https://portal.staging.dembrane.com
+    WEB_STORAGE_ORIGINS: https://s3.nl-ams.scw.cloud
+    WEB_ANALYTICS: "false"
+    WEB_REGION: eu
+  roles:
+    dashboard:
+      replicas: 1
+      hpa: { enabled: false }
+      resources:
+        requests: { cpu: 50m, memory: 128Mi }
+        limits: { cpu: "1", memory: 512Mi }
+    portal:
+      replicas: 1
+      hpa: { enabled: false }
+      resources:
+        requests: { cpu: 50m, memory: 128Mi }
+        limits: { cpu: "1", memory: 512Mi }
+
+migrate:
+  holdContract: false
+  appDbRole: echo_app
+  activeDeadlineSeconds: 3600
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "1", memory: 1Gi }
+
+ingress:
+  enabled: true
+  className: nginx
+  # HTTP-01: the staging names point straight at this cluster's load balancer.
+  clusterIssuer: letsencrypt-http01
+  hosts:
+    api: api.staging.dembrane.com
+    dashboard: dashboard.staging.dembrane.com
+    portal: portal.staging.dembrane.com
+  legacyDirectus:
+    enabled: false
