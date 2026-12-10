@@ -118,6 +118,23 @@ smoke:
   image: curlimages/curl:8.10.1
   workerWaitSeconds: 180
 
+# A static page in place of the app, for planned downtime: the ingress sends api, dashboard and
+# portal to it, and every request answers 503 with Retry-After. Switched with
+# scripts/maintenance.sh on|off <do|scaleway>, which sets maintenance.enabled as an Argo CD
+# parameter and syncs only the ingress and this page, so no migrate hook runs.
+maintenance:
+  enabled: false
+  replicas: 1
+  image: nginxinc/nginx-unprivileged:1.27.5-alpine
+  retryAfterSeconds: 300
+  # One sentence each on when the app is back; empty leaves the line out.
+  backBy:
+    en: "dembrane is back by 05:00 CET on 11 December."
+    nl: "Uiterlijk 11 december om 05:00 uur is dembrane weer bereikbaar."
+  resources:
+    requests: { cpu: 10m, memory: 16Mi }
+    limits: { memory: 64Mi }
+
 ingress:
   # Off until the cutover: the old stack's ingress still claims api.dembrane.com.
   enabled: false
