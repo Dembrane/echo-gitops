@@ -13,7 +13,7 @@ helm repo add sealed-secrets https://bitnami.github.io/sealed-secrets >/dev/null
 helm repo add argo https://argoproj.github.io/argo-helm >/dev/null
 helm repo update >/dev/null
 
-helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx --version 4.7.1 \
+helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx --version 4.15.1 \
   -n ingress-nginx --create-namespace -f ingress-nginx-values.yaml \
   --set controller.service.loadBalancerIP="$INGRESS_IP" --wait
 helm upgrade --install cert-manager jetstack/cert-manager --version 1.13.1 \
