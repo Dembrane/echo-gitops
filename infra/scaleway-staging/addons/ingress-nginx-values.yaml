@@ -1,7 +1,23 @@
-# The address is the reserved scaleway_lb_ip; install.sh passes it as controller.service.loadBalancerIP.
+# Staging's front door. The address is the reserved scaleway_lb_ip; install.sh passes it as
+# controller.service.loadBalancerIP.
 controller:
+  # No raw nginx config from Ingress annotations: nothing here needs it, and it is how an
+  # Ingress author would take over the controller.
+  allowSnippetAnnotations: false
+  config:
+    # The load balancer sends each visitor's address in a PROXY protocol v2 header (annotation
+    # below); nginx reads it, so the app sees real addresses and its per-address limits work.
+    # Both sides change together: one without the other drops every request.
+    use-proxy-protocol: "true"
+  # Staging is not for search engines: every response says so.
+  addHeaders:
+    X-Robots-Tag: "noindex, nofollow"
   service:
     type: LoadBalancer
     externalTrafficPolicy: Local
     annotations:
       service.beta.kubernetes.io/scw-loadbalancer-zone: nl-ams-1
+      service.beta.kubernetes.io/scw-loadbalancer-proxy-protocol-v2: "true"
+      # In-cluster calls to the public address go through the load balancer too, so they carry
+      # the PROXY header nginx now expects (cert-manager's HTTP-01 self check is one).
+      service.beta.kubernetes.io/scw-loadbalancer-use-hostname: "true"

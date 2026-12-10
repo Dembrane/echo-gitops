@@ -13,9 +13,10 @@ configs:
     controller.diff.server.side: true
   cm:
     url: https://argocd.dembrane.com
-    # Looking needs no login: the server has no public address and is reached only through the
-    # operator box's tailnet. Anonymous users get policy.default (read-only); any change needs
-    # the admin login.
+    # !!! TAILNET ONLY. Looking needs no login because the server has no public address and is
+    # reached only through the operator box's tailnet. Anonymous users get policy.default
+    # (read-only); any change needs the admin login. Turn this off before the hub gets a public
+    # name: addons/install.sh refuses INGRESS=1 while it is on, and forces it off with an ingress.
     users.anonymous.enabled: "true"
     application.resourceTrackingMethod: annotation
     timeout.reconciliation: 180s

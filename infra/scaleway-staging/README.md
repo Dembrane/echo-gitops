@@ -19,12 +19,17 @@ terraform apply /tmp/dembrane-staging.tfplan
 ```
 
 It writes `~/.kube/scaleway-staging.yaml` and, in `~/.config/dembrane-staging/`, `infra.env` and
-`database.env` (mode 600).
+`database.env` (mode 600). The state holds those passwords, so its bucket answers only the
+operator and the organisation owner (`state-policy.tf`); source
+`~/.config/dembrane-staging/state-policy.env` too, or the plan stops for `state_principals`.
 
 ## After the first apply
 
 1. `./addons/install.sh`: ingress-nginx on the reserved address, cert-manager, Sealed Secrets,
-   the HTTP-01 issuer.
+   the HTTP-01 issuer. The load balancer passes each visitor's address with PROXY protocol v2
+   and nginx reads it, so the app's per-address limits see real visitors. Snippet annotations
+   are off, and every response says `X-Robots-Tag: noindex, nofollow`; `addons/robots.yaml`
+   (kept by the hub's `staging-addons`) answers `/robots.txt` with disallow-all.
 2. DNS: `api`, `dashboard` and `portal.staging.dembrane.com` are A records to
    `terraform output -raw ingress_ip` (the `*.staging` wildcard still serves the docs site).
 3. Secrets: `secrets/scaleway-staging/dembrane-web/`, sealed with this cluster's controller

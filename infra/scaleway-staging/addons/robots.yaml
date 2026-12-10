@@ -1,0 +1,82 @@
+# robots.txt for the staging hosts: disallow everything. Every response already carries
+# X-Robots-Tag: noindex, nofollow (ingress-nginx-values.yaml); this answers crawlers that ask
+# first. Kept in place by the hub's staging-addons app. A tiny nginx, routed for /robots.txt only.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: robots
+  namespace: dembrane-web-staging
+data:
+  robots.txt: |
+    User-agent: *
+    Disallow: /
+  default.conf: |
+    server {
+      listen 8080;
+      location = /robots.txt { default_type text/plain; alias /srv/robots.txt; }
+      location / { return 404; }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: robots
+  namespace: dembrane-web-staging
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: robots }
+  template:
+    metadata:
+      labels: { app: robots }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: nginx
+          image: nginxinc/nginx-unprivileged:1.27.4-alpine
+          ports: [{ containerPort: 8080, name: http }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 5m, memory: 16Mi }
+            limits: { cpu: 100m, memory: 64Mi }
+          volumeMounts:
+            - { name: conf, mountPath: /etc/nginx/conf.d/default.conf, subPath: default.conf }
+            - { name: conf, mountPath: /srv/robots.txt, subPath: robots.txt }
+      volumes:
+        - name: conf
+          configMap: { name: robots }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: robots
+  namespace: dembrane-web-staging
+spec:
+  selector: { app: robots }
+  ports: [{ name: http, port: 8080, targetPort: http }]
+---
+# Same hosts and certificates as the app's Ingress (chart helm/dembrane-web); the exact path wins
+# over the app's "/" prefix.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: robots
+  namespace: dembrane-web-staging
+spec:
+  ingressClassName: nginx
+  tls:
+    - { secretName: dembrane-web-api-tls, hosts: [api.staging.dembrane.com] }
+    - { secretName: dembrane-web-dashboard-tls, hosts: [dashboard.staging.dembrane.com] }
+    - { secretName: dembrane-web-portal-tls, hosts: [portal.staging.dembrane.com] }
+  rules:
+    - host: api.staging.dembrane.com
+      http: { paths: [{ path: /robots.txt, pathType: Exact, backend: { service: { name: robots, port: { name: http } } } }] }
+    - host: dashboard.staging.dembrane.com
+      http: { paths: [{ path: /robots.txt, pathType: Exact, backend: { service: { name: robots, port: { name: http } } } }] }
+    - host: portal.staging.dembrane.com
+      http: { paths: [{ path: /robots.txt, pathType: Exact, backend: { service: { name: robots, port: { name: http } } } }] }
