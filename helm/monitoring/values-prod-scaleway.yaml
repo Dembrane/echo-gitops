@@ -13,3 +13,23 @@ storage:
 
 monitoring:
   nodePool: null
+
+# Staging's metrics and logs in this one Grafana: staging's own Prometheus and Loki, reached at
+# monitoring.staging.dembrane.com, which answers only this cluster's nodes
+# (echo-gitops infra/scaleway-staging/platform/monitoring-ingress.yaml).
+grafana:
+  extraDatasources:
+    - name: staging metrics
+      type: prometheus
+      uid: staging-prometheus
+      access: proxy
+      url: https://monitoring.staging.dembrane.com
+      isDefault: false
+      editable: false
+    - name: staging logs
+      type: loki
+      uid: staging-loki
+      access: proxy
+      url: https://monitoring.staging.dembrane.com
+      isDefault: false
+      editable: false
