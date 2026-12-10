@@ -31,9 +31,16 @@ spec:
         {{- end }}
       {{- end }}
       securityContext:
+        {{- if .Values.sandbox.rootInUserNamespace }}
+        # Root only inside the pod's own user namespace (hostUsers: false): nobody on the node.
+        runAsNonRoot: false
+        runAsUser: 0
+        runAsGroup: 0
+        {{- else }}
         runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
+        {{- end }}
         fsGroup: 1000
         {{- if .Values.sandbox.unconfinedSeccomp }}
         seccompProfile:
@@ -56,6 +63,10 @@ spec:
             capabilities:
               drop:
                 - ALL
+              {{- if .Values.sandbox.rootInUserNamespace }}
+              # What bwrap needs to build the sandbox; it drops them all for the program it runs.
+              add: [SYS_ADMIN, NET_ADMIN, SETUID, SETGID, SYS_CHROOT]
+              {{- end }}
           ports:
             - name: health
               containerPort: {{ .Values.ports.health }}

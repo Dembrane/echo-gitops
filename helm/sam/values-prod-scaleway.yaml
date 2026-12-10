@@ -1,9 +1,12 @@
 # Production overrides for sam on Scaleway Kapsule (dembrane-prod, nl-ams).
 # CI updates image.tag on release.
 
+# 0 until old sam stops: two Socket Mode connections on one Slack app split its events.
+replicaCount: 0
+
 image:
   repository: rg.nl-ams.scw.cloud/dembrane-prod/sam
-  tag: "pending-initial-build"
+  tag: "37a2c933d793"
 
 imagePullSecrets:
   - scw-registry-secret

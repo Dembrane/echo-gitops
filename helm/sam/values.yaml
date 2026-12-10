@@ -48,6 +48,8 @@ sandbox:
   procMount: Unmasked
   unconfinedSeccomp: true
   unconfinedAppArmor: true
+  # The nodes' AppArmor refuses a nested user namespace to a non-root user, so bwrap's self-test fails without this.
+  rootInUserNamespace: true
 
 terminationGracePeriodSeconds: 170
 
