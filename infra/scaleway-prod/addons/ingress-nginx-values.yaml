@@ -2,10 +2,24 @@
 # passes it as controller.service.loadBalancerIP, so DNS keeps pointing at the same address.
 controller:
   # Two controllers on different nodes, so an upgrade or a node loss never closes the door.
+  # The spread is required: on 11 Dec a rolling restart put both on one node.
   replicaCount: 2
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: DoNotSchedule
+      labelSelector:
+        matchLabels:
+          app.kubernetes.io/name: ingress-nginx
+          app.kubernetes.io/instance: ingress-nginx
+          app.kubernetes.io/component: controller
   # No raw nginx config from Ingress annotations: no Ingress here uses it, and it is how an
   # Ingress author would take over the controller.
   allowSnippetAnnotations: false
+  # Request counts, status codes and latency per host for Prometheus, which the overview
+  # dashboard's request panels read (job ingress-nginx, service ...-controller-metrics).
+  metrics:
+    enabled: true
   config:
     # The load balancer sends each visitor's address in a PROXY protocol v2 header (annotation
     # below) and nginx reads it, so the app's sign-in and other per-address limits see real

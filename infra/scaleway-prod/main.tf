@@ -67,6 +67,23 @@ resource "scaleway_k8s_pool" "main" {
   tags                = local.tags
 }
 
+# Nodes with 40 GB root disks. The first pool's 18 GB disks filled to 79% on move night
+# (11 Dec 2026) from cached release images; workloads move here and "main" is removed after.
+resource "scaleway_k8s_pool" "main_40g" {
+  cluster_id             = scaleway_k8s_cluster.main.id
+  name                   = "main-40g"
+  node_type              = var.node_type
+  zone                   = var.zone
+  size                   = var.pool_size
+  min_size               = var.pool_size
+  max_size               = var.pool_max_size
+  autoscaling            = true
+  autohealing            = true
+  root_volume_size_in_gb = 40
+  wait_for_pool_ready    = true
+  tags                   = local.tags
+}
+
 # The fixed public address of the ingress load balancer. DNS points here on the switch night.
 resource "scaleway_lb_ip" "ingress" {
   zone = var.zone
