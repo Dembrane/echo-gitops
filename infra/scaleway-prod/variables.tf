@@ -22,7 +22,7 @@ variable "zone" {
 variable "k8s_version" {
   type        = string
   description = "Full version: a minor-only version needs automatic upgrades, which are off until about 10 Jan."
-  default     = "1.36.6"
+  default     = "1.36.8"
 }
 
 variable "node_type" {

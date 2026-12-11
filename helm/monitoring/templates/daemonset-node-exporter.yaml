@@ -41,7 +41,7 @@ spec:
               cpu: 100m
               memory: 128Mi
             limits:
-              cpu: 250m
+              cpu: 500m  # 250m throttled it up to 42% of the time on Scaleway (11 Dec), leaving gaps in node graphs
               memory: 256Mi
       volumes:
         - name: proc
