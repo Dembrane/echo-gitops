@@ -17,7 +17,7 @@
 global:
   # The Dembrane/echo commit staging runs. Dembrane/echo's platform.yml (60-deploy-staging)
   # rewrites this line after it pushes that commit's images; Argo CD rolls it out.
-  imageTag: "b84b6631b5ff708ea5529159f72b19faaeffd8b7"
+  imageTag: "fb460dd9af2449b58409116cac12d48a373112b1"
   # build-images.sh names images <registry>/<app>, without production's prefix. A release
   # copies them by digest to rg.nl-ams.scw.cloud/dembrane-prod/dembrane-web-<app>.
   registry: rg.nl-ams.scw.cloud/dembrane-staging
