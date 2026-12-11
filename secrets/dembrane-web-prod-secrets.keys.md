@@ -20,7 +20,7 @@ The pods do not start without these.
 | `HTTP_PROXY_SECRET` | api, dashboard, portal | New: `openssl rand -base64 48`. Lets the API trust the caller address the web servers forward. |
 | `S3_ACCESS_KEY` | api, worker | The Spaces key for `dbr-echo-prod-uploads`: the old secret's `S3_ACCESS_KEY`, or a new Spaces key limited to that bucket. Becomes `FILES_S3_ACCESS_KEY_ID` and `STORAGE_S3_KEY`. |
 | `S3_SECRET_KEY` | api, worker | Its secret: the old secret's `S3_SECRET_KEY` or the new key's. Becomes `FILES_S3_SECRET_ACCESS_KEY` and `STORAGE_S3_SECRET`. |
-| `GCP_SA_JSON` | api, worker | A JSON key for a service account in `dembrane-web-prod` with `roles/aiplatform.user` (Vertex AI on the EU endpoint). Mounted as a file for `GOOGLE_APPLICATION_CREDENTIALS`. If the key is from another project, change `LLM_VERTEX_PROJECT` in values-prod.yaml to match. |
+| `GCP_SA_JSON` | api, worker | A JSON key for a service account in `dembrane-web-prod` with `roles/aiplatform.user` (Vertex AI on the EU endpoint). Mounted as a file for `GOOGLE_APPLICATION_CREDENTIALS`. If the key is from another project, change `LLM_VERTEX_PROJECT` in values-prod.yaml to match. On Scaleway: the key of `scaleway-prod-vertex` in `dembrane-ai` (`~/.config/dembrane-prod/gcp-vertex-dembrane-ai.json`), the only identity that project grants, with `LLM_VERTEX_PROJECT` in values-prod-scaleway.yaml. |
 
 ## Optional
 
