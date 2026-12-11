@@ -1,0 +1,77 @@
+# The old EU instance (MozFest, Oct 2026) is gone. Its addresses send people to production with the
+# path kept, so printed QR codes and shared links land on the same page there. A tiny nginx does the
+# redirect, because the ingress refuses a permanent-redirect annotation that carries the path.
+# Applied by hand with kubectl; not part of the dembrane-web chart.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eu-redirect
+  namespace: dembrane-web-prod
+data:
+  default.conf: |
+    map $host $eu_target {
+      dashboard.eu.dembrane.com https://dashboard.dembrane.com;
+      portal.eu.dembrane.com    https://portal.dembrane.com;
+      api.eu.dembrane.com       https://api.dembrane.com;
+      default                   "";
+    }
+    server {
+      listen 8080;
+      location = /healthz { return 200 "ok\n"; }
+      location / {
+        if ($eu_target = "") { return 404; }
+        return 308 $eu_target$request_uri;
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eu-redirect
+  namespace: dembrane-web-prod
+  labels: { app: eu-redirect }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: eu-redirect } }
+  template:
+    metadata: { labels: { app: eu-redirect } }
+    spec:
+      containers:
+        - name: nginx
+          image: docker.io/nginxinc/nginx-unprivileged:1.27.5-alpine
+          ports: [{ containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /healthz, port: 8080 } }
+          resources:
+            requests: { cpu: 5m, memory: 16Mi }
+            limits: { memory: 64Mi }
+          volumeMounts: [{ name: conf, mountPath: /etc/nginx/conf.d }]
+      volumes: [{ name: conf, configMap: { name: eu-redirect } }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: eu-redirect
+  namespace: dembrane-web-prod
+spec:
+  selector: { app: eu-redirect }
+  ports: [{ port: 8080, targetPort: 8080 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: eu-redirect
+  namespace: dembrane-web-prod
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [dashboard.eu.dembrane.com, portal.eu.dembrane.com, api.eu.dembrane.com]
+      secretName: eu-redirect-tls
+  rules:
+    - host: dashboard.eu.dembrane.com
+      http: { paths: [{ path: /, pathType: Prefix, backend: { service: { name: eu-redirect, port: { number: 8080 } } } }] }
+    - host: portal.eu.dembrane.com
+      http: { paths: [{ path: /, pathType: Prefix, backend: { service: { name: eu-redirect, port: { number: 8080 } } } }] }
+    - host: api.eu.dembrane.com
+      http: { paths: [{ path: /, pathType: Prefix, backend: { service: { name: eu-redirect, port: { number: 8080 } } } }] }
