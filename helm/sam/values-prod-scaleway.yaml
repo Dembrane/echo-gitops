@@ -25,3 +25,10 @@ env:
   AGENT_ASK_LIMIT_MS: "900000"
   # Turn budget for a deep investigation; higher means longer, costlier runs.
   AGENT_DEEP_TURNS: "40"
+
+# The signed webhook from api.dembrane.com (Dembrane's own backend): the pod listens on the inbox
+# port and the service exposes it inside the cluster. The secret itself lives in sam-secrets.
+inbox:
+  enabled: true
+  sender: "api.dembrane.com"
+  secretName: "SAM_INBOX_ECHO_PROD_SECRET"
