@@ -1,5 +1,6 @@
 {{- if .Values.inboxIngress.enabled }}
 {{- $i := .Values.inboxIngress }}
+{{- if not .Values.inbox.enabled }}{{ fail "inboxIngress.enabled needs inbox.enabled: the service has no inbox port otherwise" }}{{- end }}
 # Exposes exactly POST /inbox and nothing else of sam (health and everything under other paths stay
 # cluster-internal). Safe to be public because the inbox rejects any request without a valid
 # HMAC-SHA256 signature from the one configured sender, inside a 300 s timestamp window.

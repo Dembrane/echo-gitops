@@ -49,6 +49,21 @@ inboxIngress:
   clusterIssuer: letsencrypt-prod
   annotations: {}
 
+# Nightly copy of /state (SQLite databases via the online backup, plus JSON files) to S3. Off by default.
+# Objects land under <prefix>/<UTC date>/, one tarball per night; nothing is deleted, so pair the
+# bucket with a 14 day lifecycle rule if old copies should expire.
+backup:
+  enabled: false
+  schedule: "17 2 * * *"
+  timeZone: "Europe/Amsterdam"
+  image: "alpine:3.20"
+  endpoint: ""
+  bucket: ""
+  region: "nl-ams"
+  prefix: "sam-state"
+  # Secret with AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY for the bucket.
+  credentialsSecret: ""
+
 # Production writes stay off until explicitly enabled by an operator.
 productionWrites: false
 
