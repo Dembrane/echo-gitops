@@ -1,0 +1,38 @@
+{{- if .Values.inboxIngress.enabled }}
+{{- $i := .Values.inboxIngress }}
+# Exposes exactly POST /inbox and nothing else of sam (health and everything under other paths stay
+# cluster-internal). Safe to be public because the inbox rejects any request without a valid
+# HMAC-SHA256 signature from the one configured sender, inside a 300 s timestamp window.
+# Impact: needs a DNS record for the host first, or the certificate stays pending.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "sam.fullname" . }}-inbox
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "sam.labels" . | nindent 4 }}
+  annotations:
+    cert-manager.io/cluster-issuer: {{ $i.clusterIssuer | quote }}
+    # Webhook bodies are small JSON.
+    nginx.ingress.kubernetes.io/proxy-body-size: "1m"
+    {{- with $i.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  ingressClassName: {{ $i.className | quote }}
+  tls:
+    - secretName: {{ include "sam.fullname" . }}-inbox-tls
+      hosts:
+        - {{ required "inboxIngress.host is required" $i.host | quote }}
+  rules:
+    - host: {{ $i.host | quote }}
+      http:
+        paths:
+          - path: /inbox
+            pathType: Exact
+            backend:
+              service:
+                name: {{ include "sam.fullname" . }}
+                port:
+                  name: inbox
+{{- end }}

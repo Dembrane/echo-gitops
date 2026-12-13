@@ -40,6 +40,15 @@ inbox:
   sender: "api.dembrane.com"
   secretName: "SAM_INBOX_ECHO_PROD_SECRET"
 
+# Public route to the inbox only, for a sender outside the cluster. Off by default.
+inboxIngress:
+  enabled: false
+  # Public host, e.g. a name under dembrane.com. Needs a DNS record before enabling.
+  host: ""
+  className: nginx
+  clusterIssuer: letsencrypt-prod
+  annotations: {}
+
 # Production writes stay off until explicitly enabled by an operator.
 productionWrites: false
 

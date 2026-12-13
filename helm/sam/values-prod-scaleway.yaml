@@ -32,3 +32,9 @@ inbox:
   enabled: true
   sender: "api.dembrane.com"
   secretName: "SAM_INBOX_ECHO_PROD_SECRET"
+
+# Off until the host (e.g. sam-inbox.dembrane.com) has a DNS record: without it the certificate
+# cannot be issued. Class and issuer are the defaults dembrane-web uses.
+inboxIngress:
+  enabled: false
+  host: ""
