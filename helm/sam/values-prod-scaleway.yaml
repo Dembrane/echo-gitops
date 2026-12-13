@@ -16,3 +16,12 @@ storage:
   size: 10Gi
 
 productionWrites: true
+
+# Everyone reads as the people file says: the access matrix draft is not approved, so the
+# matrix stays off and sam answers by the people file alone.
+env:
+  AGENT_ACCESS: "off"
+  # A question that runs past 15 minutes is stopped instead of holding the single worker.
+  AGENT_ASK_LIMIT_MS: "900000"
+  # Turn budget for a deep investigation; higher means longer, costlier runs.
+  AGENT_DEEP_TURNS: "40"
