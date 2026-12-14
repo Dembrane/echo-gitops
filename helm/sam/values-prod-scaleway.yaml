@@ -25,6 +25,9 @@ env:
   AGENT_ASK_LIMIT_MS: "900000"
   # Turn budget for a deep investigation; higher means longer, costlier runs.
   AGENT_DEEP_TURNS: "40"
+  # Switch day: the moment old sam stopped, ISO time (e.g. 2026-12-14T09:30:00Z). Used only on a first start with no
+  # cursor, so mentions made in the gap are answered once. Empty means nothing is replayed.
+  AGENT_CATCHUP_SINCE: ""
 
 # The signed webhook from api.dembrane.com (Dembrane's own backend): the pod listens on the inbox
 # port and the service exposes it inside the cluster. The secret itself lives in sam-secrets.

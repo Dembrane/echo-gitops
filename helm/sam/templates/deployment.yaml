@@ -81,6 +81,16 @@ spec:
             - name: {{ $key }}
               value: {{ $val | quote }}
             {{- end }}
+            {{- if .Values.google.enabled }}
+            - name: AGENT_MAIL
+              value: "on"
+            - name: AGENT_GWORKSPACE
+              value: "on"
+            - name: AGENT_MAIL_SA_FILE
+              value: {{ .Values.google.keyPath | quote }}
+            - name: AGENT_MAIL_MAILBOXES
+              value: {{ join "," .Values.google.mailboxes | quote }}
+            {{- end }}
             {{- if .Values.productionWrites }}
             - name: AGENT_PRODUCTION_WRITES
               value: "on"
@@ -107,6 +117,11 @@ spec:
             - name: sam-people
               mountPath: /secrets/people
               readOnly: true
+            {{- if .Values.google.enabled }}
+            - name: google-key
+              mountPath: {{ dir .Values.google.keyPath }}
+              readOnly: true
+            {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           startupProbe:
@@ -153,3 +168,9 @@ spec:
           secret:
             secretName: {{ .Values.secrets.peopleSecretName }}
             defaultMode: 0400
+        {{- if .Values.google.enabled }}
+        - name: google-key
+          secret:
+            secretName: {{ required "google.keySecret is required when google.enabled" .Values.google.keySecret }}
+            defaultMode: 0400
+        {{- end }}
