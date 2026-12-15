@@ -99,3 +99,35 @@ variable "app_key_generation" {
   description = "Bump to replace the app's API key."
   default     = 1
 }
+
+variable "edge_plan" {
+  type        = string
+  description = "Edge Services plan: starter (one pipeline) or professional (up to ten)."
+  default     = "starter"
+}
+
+variable "edge_sites" {
+  type = map(object({
+    fqdns = list(string)
+    lb_id = optional(string)
+    zone  = optional(string)
+  }))
+  description = "One WAF pipeline per site: the hostnames it serves once DNS points at it, and the load balancer behind it (default: this cluster's ingress)."
+  default = {
+    eu = {
+      fqdns = ["dashboard.eu.dembrane.com", "portal.eu.dembrane.com", "api.eu.dembrane.com"]
+    }
+  }
+}
+
+variable "edge_waf_mode" {
+  type        = string
+  description = "disable, log_only or enable (blocks)."
+  default     = "log_only"
+}
+
+variable "edge_waf_paranoia_level" {
+  type        = number
+  description = "OWASP CRS paranoia level, 1 (fewest false positives) to 4."
+  default     = 1
+}

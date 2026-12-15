@@ -62,3 +62,8 @@ output "uploads_bucket" {
 output "uploads_endpoint" {
   value = scaleway_object_bucket.uploads.api_endpoint
 }
+
+output "edge_endpoints" {
+  description = "Per site, the pipeline endpoint: the CNAME target for that site's hostnames."
+  value       = { for k, p in scaleway_edge_services_pipeline.site : k => "${p.id}.svc.edge.scw.cloud" }
+}
