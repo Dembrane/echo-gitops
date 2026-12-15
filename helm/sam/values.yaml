@@ -40,6 +40,39 @@ inbox:
   sender: "api.dembrane.com"
   secretName: "SAM_INBOX_ECHO_PROD_SECRET"
 
+# Public route to the inbox only, for a sender outside the cluster. Off by default.
+inboxIngress:
+  enabled: false
+  # Public host, e.g. a name under dembrane.com. Needs a DNS record before enabling.
+  host: ""
+  className: nginx
+  clusterIssuer: letsencrypt-prod
+  annotations: {}
+
+# Nightly copy of /state (SQLite databases via the online backup, plus JSON files) to S3. Off by default.
+# Objects land under <prefix>/<UTC date>/, one tarball per night; nothing is deleted, so pair the
+# bucket with a 14 day lifecycle rule if old copies should expire.
+backup:
+  enabled: false
+  schedule: "17 2 * * *"
+  timeZone: "Europe/Amsterdam"
+  image: "alpine:3.20"
+  endpoint: ""
+  bucket: ""
+  region: "nl-ams"
+  prefix: "sam-state"
+  # Secret with AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY for the bucket.
+  credentialsSecret: ""
+
+# Mail, Drive and Calendar reads through a Google service account. Off: the connectors are not loaded and nothing is mounted.
+# Turn on with a Secret holding the service-account JSON under the key `sa.json`; it is mounted read-only.
+google:
+  enabled: false
+  keySecret: ""
+  keyPath: /secrets/google/sa.json
+  # Mailboxes (and team calendars) the reads may open.
+  mailboxes: []
+
 # Production writes stay off until explicitly enabled by an operator.
 productionWrites: false
 
@@ -56,10 +89,11 @@ terminationGracePeriodSeconds: 170
 resources:
   requests:
     cpu: 250m
-    memory: 512Mi
+    memory: 1Gi
+  # Asks run in parallel across threads with no global cap; the old service had 4 GB.
   limits:
     cpu: 1000m
-    memory: 1536Mi
+    memory: 3Gi
 
 env:
   AGENT_ENVIRONMENT: "production"

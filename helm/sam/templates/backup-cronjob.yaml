@@ -1,0 +1,98 @@
+{{- if .Values.backup.enabled }}
+# Nightly copy of sam's state to S3. Impact: a short-lived pod on the same node as sam, reading the
+# state volume read-only; it never writes to /state, so sam is not disturbed. If sam is scaled to 0
+# the pod has nothing to co-locate with and stays Pending until sam runs again.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "sam.fullname" . }}-backup
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "sam.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  timeZone: {{ .Values.backup.timeZone | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            {{- include "sam.labels" . | nindent 12 }}
+            app.kubernetes.io/component: backup
+        spec:
+          restartPolicy: Never
+          {{- if .Values.sandbox.rootInUserNamespace }}
+          # Same user namespace as sam, so files it wrote as its in-namespace root stay readable.
+          hostUsers: false
+          {{- end }}
+          {{- if .Values.imagePullSecrets }}
+          imagePullSecrets:
+            {{- range .Values.imagePullSecrets }}
+            - name: {{ . }}
+            {{- end }}
+          {{- end }}
+          affinity:
+            # The state volume is ReadWriteOnce: only a pod on sam's node can mount it too.
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      {{- include "sam.selectorLabels" . | nindent 22 }}
+          containers:
+            - name: backup
+              image: {{ .Values.backup.image | quote }}
+              envFrom:
+                - secretRef:
+                    name: {{ required "backup.credentialsSecret is required" .Values.backup.credentialsSecret }}
+              env:
+                - name: S3_ENDPOINT
+                  value: {{ required "backup.endpoint is required" .Values.backup.endpoint | quote }}
+                - name: S3_BUCKET
+                  value: {{ required "backup.bucket is required" .Values.backup.bucket | quote }}
+                - name: S3_PREFIX
+                  value: {{ .Values.backup.prefix | quote }}
+                - name: AWS_DEFAULT_REGION
+                  value: {{ .Values.backup.region | quote }}
+              command: ["/bin/sh", "-euc"]
+              args:
+                - |
+                  apk add --no-cache sqlite aws-cli >/dev/null
+                  out=/tmp/out; rm -rf "$out"; mkdir -p "$out"
+                  # The online backup gives a consistent copy of each database while sam is running.
+                  find /state -name '*.sqlite' | while read -r db; do
+                    dest="$out/$(echo "${db#/state/}" | tr '/' '_')"
+                    sqlite3 "$db" ".backup '$dest'"
+                  done
+                  find /state -name '*.json' | while read -r f; do
+                    cp "$f" "$out/$(echo "${f#/state/}" | tr '/' '_')"
+                  done
+                  day=$(date -u +%Y-%m-%d)
+                  tar -C "$out" -czf /tmp/sam-state.tar.gz .
+                  aws --endpoint-url "$S3_ENDPOINT" s3 cp /tmp/sam-state.tar.gz "s3://$S3_BUCKET/$S3_PREFIX/$day/sam-state.tar.gz"
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                limits:
+                  memory: 512Mi
+              volumeMounts:
+                - name: state
+                  mountPath: /state
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: state
+              persistentVolumeClaim:
+                claimName: {{ include "sam.fullname" . }}-state
+                readOnly: true
+            - name: tmp
+              emptyDir: {}
+{{- end }}

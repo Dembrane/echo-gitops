@@ -16,3 +16,28 @@ storage:
   size: 10Gi
 
 productionWrites: true
+
+# Everyone reads as the people file says: the access matrix draft is not approved, so the
+# matrix stays off and sam answers by the people file alone.
+env:
+  AGENT_ACCESS: "off"
+  # A question that runs past 15 minutes is stopped instead of holding the single worker.
+  AGENT_ASK_LIMIT_MS: "900000"
+  # Turn budget for a deep investigation; higher means longer, costlier runs.
+  AGENT_DEEP_TURNS: "40"
+  # Switch day: the moment old sam stopped, ISO time (e.g. 2026-12-14T09:30:00Z). Used only on a first start with no
+  # cursor, so mentions made in the gap are answered once. Empty means nothing is replayed.
+  AGENT_CATCHUP_SINCE: ""
+
+# The signed webhook from api.dembrane.com (Dembrane's own backend): the pod listens on the inbox
+# port and the service exposes it inside the cluster. The secret itself lives in sam-secrets.
+inbox:
+  enabled: true
+  sender: "api.dembrane.com"
+  secretName: "SAM_INBOX_ECHO_PROD_SECRET"
+
+# Off until the host (e.g. sam-inbox.dembrane.com) has a DNS record: without it the certificate
+# cannot be issued. Class and issuer are the defaults dembrane-web uses.
+inboxIngress:
+  enabled: false
+  host: ""
