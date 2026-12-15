@@ -6,6 +6,9 @@ VPC and private network, a Kapsule cluster (Cilium, one autoscaling pool), manag
 registry, a Transactional Email domain, a reserved IP for the ingress load balancer, and the
 Cloudflare records for `*.eu.dembrane.com`.
 
+`registry-prod.tf` holds production's images: the private namespace `dembrane-prod` (nl-ams),
+which the release job fills, and a read-only pull key for the production cluster.
+
 ## State
 
 State lives in the Object Storage bucket `dembrane-eu-tfstate` (versioned, private, `use_lockfile`).
