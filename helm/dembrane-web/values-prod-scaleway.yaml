@@ -80,6 +80,10 @@ env:
   LLM_REASONING_EFFORT: low
   # Fact-check grounds claims with Google Search: off.
   LLM_SEARCH_GROUNDING: "false"
+  # Google models, for the accounts that choose them, bill to dembrane-ai: a project only this
+  # deploy's service account can use. GCP_SA_JSON in the sealed secret is that account's key, so
+  # the two change together. The DigitalOcean way back keeps dembrane-echo (values-prod.yaml).
+  LLM_VERTEX_PROJECT: dembrane-ai
 
 web:
   # The web servers read their own copy for runtime-config.js and the security policy.
