@@ -309,14 +309,11 @@ groups:
           link: 'https://grafana.dembrane.com/d/v3-ai-cost'
 
       # Alerts only — catches abnormal single-day spend spikes: either >=3x the trailing 7-day
-      # daily average with a €15/day noise floor, or >=€50 in a single day for a previously quiet account.
-      # The floors are set for what the models cost since 11 Dec 2026 (Scaleway, about twice the
-      # Gemini cost per token): a workshop day of €5 to €10 is normal use and stays quiet.
-      # Backtest in the pull request that set them.
+      # daily average with a €5/day noise floor, or >=€25 in a single day for a previously quiet account.
       - alert: AccountAIDailySpendSpike
         expr: |
           (
-            max by (account_id, account_name, tier) (dembrane_ai_account_spend_today_eur) >= 15
+            max by (account_id, account_name, tier) (dembrane_ai_account_spend_today_eur) >= 5
             and
             (
               max by (account_id, account_name, tier) (dembrane_ai_account_spend_today_eur)
@@ -326,7 +323,7 @@ groups:
           )
           or
           (
-            max by (account_id, account_name, tier) (dembrane_ai_account_spend_today_eur) >= 50
+            max by (account_id, account_name, tier) (dembrane_ai_account_spend_today_eur) >= 25
             and
             (max by (account_id, account_name, tier) (dembrane_ai_account_spend_7d_avg_daily_eur) == 0)
           )
