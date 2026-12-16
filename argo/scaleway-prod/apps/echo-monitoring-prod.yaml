@@ -1,0 +1,28 @@
+# For the production cluster on Scaleway only: kubeconfig ~/.kube/scaleway-prod.yaml, not the
+# DigitalOcean cluster (~/.kube/prod-argocd.yaml, argo/echo-monitoring-prod.yaml).
+#
+# Same chart and rules as the DigitalOcean monitoring, from main. Needs the secrets of
+# secrets/scaleway-prod/ (monitoring-secrets, grafana-obs-db, grafana-cloud-sql-sa,
+# grafana-google-sources) in namespace monitoring before the first sync.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: echo-monitoring-prod
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/dembrane/echo-gitops.git
+    targetRevision: main
+    path: helm/monitoring
+    helm:
+      valueFiles:
+        - values-prod.yaml
+        - values-prod-scaleway.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions:
+      - CreateNamespace=true
