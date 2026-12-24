@@ -30,8 +30,28 @@ data:
     # Load rules once and periodically evaluate them
     rule_files:
       - /etc/prometheus/rules/*.yml
+      # Rules of apps that are described in a private repository: the optional ConfigMap
+      # prometheus-private, which that repository applies.
+      - /etc/prometheus/private/*.rules.yml
 
     scrape_configs:
+      # Addresses to try, from the same optional ConfigMap.
+      - job_name: 'private_http'
+        metrics_path: /probe
+        scrape_interval: 30s
+        scrape_timeout: 10s
+        params:
+          module: [http_2xx]
+        file_sd_configs:
+          - files: ['/etc/prometheus/private/*.targets.yml']
+        relabel_configs:
+          - source_labels: [__address__]
+            target_label: __param_target
+          - source_labels: [__param_target]
+            target_label: instance
+          - target_label: __address__
+            replacement: blackbox-exporter.monitoring.svc:9115
+
       - job_name: 'kubernetes-apiservers'
         kubernetes_sd_configs:
           - role: endpoints

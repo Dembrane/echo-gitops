@@ -81,11 +81,48 @@ data:
                       config:
                         match_all: true
                         action: inc
+          # An app that asks for it (pod annotation dembrane.com/logs: signals-only) keeps its
+          # lines out of Loki. They are counted here by level and signal, so an alert can still
+          # notice something, and then dropped.
+          - match:
+              selector: '{log_policy="signals-only"}'
+              stages:
+                - json:
+                    expressions:
+                      level: level
+                      signal: signal
+                - labels:
+                    level:
+                    signal:
+                # log_policy has to stay: the next stage drops by it.
+                - labelallow:
+                    - log_policy
+                    - namespace
+                    - component
+                    - level
+                    - signal
+                - metrics:
+                    counted_log_lines_total:
+                      type: Counter
+                      description: Lines of apps whose logs are counted and not kept
+                      prefix: dembrane_
+                      max_idle_duration: 24h
+                      config:
+                        match_all: true
+                        action: inc
+          - match:
+              selector: '{log_policy="signals-only"}'
+              action: drop
+              drop_counter_reason: signals_only
         relabel_configs:
           # Only keep pods that are scheduled on this node (each Promtail scrapes its own host)
           - action: keep
             source_labels: [__meta_kubernetes_pod_node_name]
             regex: ${HOSTNAME}
+          - source_labels: [__meta_kubernetes_pod_annotation_dembrane_com_logs]
+            action: replace
+            regex: (.+)
+            target_label: log_policy
           - source_labels: [__meta_kubernetes_pod_controller_name]
             regex: ([0-9a-z-.]+)(-[0-9a-f]{8,10})?
             action: replace
