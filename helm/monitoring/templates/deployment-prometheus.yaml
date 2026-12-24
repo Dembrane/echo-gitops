@@ -55,6 +55,9 @@ spec:
             - name: prometheus-rules-app
               mountPath: /etc/prometheus/rules/app-alerts.yml
               subPath: app-alerts.yml
+            - name: private
+              mountPath: /etc/prometheus/private
+              readOnly: true
             - name: prometheus-storage
               mountPath: /prometheus
 {{- if .Values.prometheus.remoteWriteSecretName }}
@@ -88,6 +91,10 @@ spec:
             items:
               - key: app-alerts.yml
                 path: app-alerts.yml
+        - name: private
+          configMap:
+            name: prometheus-private
+            optional: true
         - name: prometheus-storage
           persistentVolumeClaim:
             claimName: prometheus-data
